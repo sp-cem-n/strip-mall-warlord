@@ -589,7 +589,7 @@ Read from the code on `v09` (same `src` as `main`), plus a probe run (seed 1991,
 ### Nov 28 build checklist
 - [x] A. Repave after lot 1: plate under the scoreboard when the pay is above 0; early confirm; high-water mark `s.paved`. Early repaves pay EARLY_PAVE = 40% of new ground (1 a fight, 10 a lot) and forfeit the rest: at 100% the bot's repave-at-every-lot loop reached dawn about 2h sooner (check-in) and finished with more asphalt at 20h and 40h. At 40% full runs win (20h: 288–432 vs 73–217 check-in, 1008 vs 937 skilled; 40h: 1584–1728 vs 1369–1513, 3024 vs 2953). After dawn every full clear pays 144 and early repaves pay 0. Old saves with paves > 0 count as dawned. `bun scripts/balance.ts --early` is the cheese bot.
 - [x] B. Servicing scrapped: no machine closes after a big win (code, the SERVICED screen, the save field). Guard still passes; skilled Route 9 moved 8.7h -> 7.3h (target 7–12h) since its bot now plays Trivia and Poker whenever it likes.
-- [ ] C. Start/result screens only on long or high-score games
+- [x] C. Quick games (Coin Pusher, Cyclone, Claw, Darts, Pull-Tabs, Video Poker, Blackjack) have no PRESS PLAY or YOU WON screen: the table waits, a click buys a game, the win shows on a band for a moment. Skee, Whac, Night Shift, Pool, Foosball, Shuffleboard, Fairway 9 and Trivia keep both. Debug: `?screen=room&game=ID` opens a machine.
 - [ ] D. Coin pusher rework
 - [ ] E. Night Shift full table
 - [ ] F. Fullscreen games to 2.5D
