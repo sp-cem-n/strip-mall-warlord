@@ -585,3 +585,12 @@ Read from the code on `v09` (same `src` as `main`), plus a probe run (seed 1991,
 - Nov 28: Servicing is scrapped. Play cost plus the chance of losing is enough of a limit.
 - Nov 28: Repave after Route 9 is cleared keeps paying a flat 144 per full clear; only early (pre-dawn) repaves use new-progress-only pay. Balance check must confirm early repaves never beat a full run on asphalt per hour.
 - Nov 28: The repave plate shows only when a repave would pay more than 0 asphalt.
+
+### Nov 28 build checklist
+- [x] A. Repave after lot 1: plate under the scoreboard when the pay is above 0; early confirm; high-water mark `s.paved`. Early repaves pay EARLY_PAVE = 40% of new ground (1 a fight, 10 a lot) and forfeit the rest: at 100% the bot's repave-at-every-lot loop reached dawn about 2h sooner (check-in) and finished with more asphalt at 20h and 40h. At 40% full runs win (20h: 288–432 vs 73–217 check-in, 1008 vs 937 skilled; 40h: 1584–1728 vs 1369–1513, 3024 vs 2953). After dawn every full clear pays 144 and early repaves pay 0. Old saves with paves > 0 count as dawned. `bun scripts/balance.ts --early` is the cheese bot.
+- [ ] B. Servicing scrapped
+- [ ] C. Start/result screens only on long or high-score games
+- [ ] D. Coin pusher rework
+- [ ] E. Night Shift full table
+- [ ] F. Fullscreen games to 2.5D
+- [ ] Audit
