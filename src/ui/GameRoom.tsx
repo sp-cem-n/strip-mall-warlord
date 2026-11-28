@@ -60,7 +60,7 @@ const WHAT: Record<MachineId, string> = {
   darts: 'a bristle board on the wall', pool: 'a coin-op bar table', poker: 'a bartop poker machine', foos: 'a foosball table', shuffle: 'a table shuffleboard', trivia: 'the TV over the bar',
   tabs: 'a cardboard box on the bar', blackjack: 'a bar felt and a shoe', fairway: 'an upright trackball golf cabinet',
 };
-const PAYS: Partial<Record<MachineId, string>> = { pusher: 'Pays tickets. The Rent Check going over the edge is the rare cash jackpot.', claw: 'Pays a toy from the case. Toys help the crew for a while.', cyclone: 'Pays tickets. The jackpot grows until somebody hits it.' };
+const PAYS: Partial<Record<MachineId, string>> = { pinball: 'Pays tickets and Goodwill, both by the score. Beat a house score for +6% Goodwill a win, for good.', pusher: 'Pays tickets. The Rent Check going over the edge is the rare cash jackpot.', claw: 'Pays a toy from the case. Toys help the crew for a while.', cyclone: 'Pays tickets. The jackpot grows until somebody hits it.' };
 const paysOf = (m: MachineDef) => PAYS[m.id] ?? DAWN.pays[m.id as keyof typeof DAWN.pays] ?? (m.region ? DAWN.pays.room : 'Pays tickets for the prize counter.');
 const img = (src: string) => Object.assign(new Image(), { src });
 const ART = ROOMS.map((r) => img(r.art));
@@ -184,7 +184,7 @@ const K = 6; // screen pixels per game pixel on the canvas; CSS fits it to the r
 // Quick games have no start or result screen: the table sits there ready, a click buys a game, and the win shows on the table for a moment.
 // The long ones (and the two with a high-score board) keep the PRESS PLAY screen and the YOU WON slip.
 const QUICK = new Set<MachineId>(['pusher', 'cyclone', 'claw', 'darts', 'tabs', 'poker', 'blackjack']);
-const screenOf = (m: MachineDef) => (m.id === 'pusher' ? { w: 280, h: 176 } : ['pinball', 'pool', 'foos', 'shuffle'].includes(m.id) ? { w: 78, h: 101 } : { w: 78, h: 76 });
+const screenOf = (m: MachineDef) => (['pusher', 'pinball'].includes(m.id) ? { w: 280, h: 176 } : ['pinball', 'pool', 'foos', 'shuffle'].includes(m.id) ? { w: 78, h: 101 } : { w: 78, h: 76 });
 function Machine({ m, last }: { m: MachineDef; last: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const game = useRef<Game | null>(null);
@@ -244,7 +244,7 @@ function Machine({ m, last }: { m: MachineDef; last: string }) {
           if (g.over) finish(g);
         } else {
           const rs = result.current;
-          if (QUICK.has(m.id)) {
+          if (QUICK.has(m.id) || (m.id === 'pinball' && !(rs?.slip && now < rs.until))) { // Night Shift's start screen is its own table and backglass
             // card games show the last hand; before the first, the cabinet lights (a fresh deal would be a hand you didn't pay for)
             if (!preview.current && !['poker', 'tabs', 'blackjack'].includes(m.id)) preview.current = newGame(m.id, { ...opts(), onGrab: () => false });
             if (preview.current) preview.current.draw(p, now / 1000);
@@ -288,7 +288,7 @@ function Machine({ m, last }: { m: MachineDef; last: string }) {
   }, [m.id]);
   function finish(g: Game) {
     game.current = null;
-    preview.current = QUICK.has(m.id) ? g : null; // the table stays as the game left it
+    preview.current = QUICK.has(m.id) ? g : null; // the table stays as the game left it (Night Shift starts clean)
     ended.current = performance.now() + (QUICK.has(m.id) ? 250 : 700);
     const watched = autoQ.current;
     autoQ.current = null;

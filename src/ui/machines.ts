@@ -3,8 +3,9 @@
 import { glyph } from '../art/font';
 import { C, HEX } from '../art/palette';
 import { foos, foosIdle, trivia, triviaIdle } from './bargames';
-import { BAR_HOUSE, HOUSE_SCORES, PINBALL_TOP, type BuffKind, type MachineId, type PusherField } from '../game/room';
-import { clawV2, pinballV2, whacV2 } from './arcade';
+import { BAR_HOUSE, type BuffKind, type MachineId, type PusherField } from '../game/room';
+import { clawV2, whacV2 } from './arcade';
+import { nightShift } from './pinball';
 import { coinPusher } from './coinpusher';
 import { shuffleV2 } from './shuffle';
 import { blackjack, fairway, pullTabs } from './bar3';
@@ -56,71 +57,6 @@ const tri = (t: number, period: number) => {
   const x = (t / period) % 1;
   return x < 0.5 ? x * 2 : 2 - x * 2;
 };
-
-// ---- Whac-a-Shoplifter: 3x3 aisles, 30s ----
-export function whac(): Game {
-  let t = 0, bonks = 0, next = 0.6, flash = 0;
-  const holes: { kind: 'thief' | 'shopper' | null; left: number; hit: number }[] = Array.from({ length: 9 }, () => ({ kind: null, left: 0, hit: 0 }));
-  const spot = (i: number) => [6 + (i % 3) * 24, 10 + Math.floor(i / 3) * 21] as const;
-  let seed = 7;
-  const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  const g: Game = {
-    over: false, q: 0,
-    update(dt) {
-      t += dt;
-      flash = Math.max(0, flash - dt);
-      for (const h of holes) {
-        h.hit = Math.max(0, h.hit - dt);
-        if (h.kind && (h.left -= dt) <= 0) h.kind = null;
-      }
-      if ((next -= dt) <= 0) {
-        next = 0.35 + r() * 0.45;
-        const free = holes.filter((h) => !h.kind);
-        if (free.length) {
-          const h = free[Math.floor(r() * free.length)];
-          h.kind = r() < 0.75 ? 'thief' : 'shopper';
-          h.left = 0.6 + r() * 0.6;
-        }
-      }
-      if (t >= 30) ((g.over = true), (g.q = Math.max(0, bonks) / 30), (g.label = `${bonks} BONKS`));
-    },
-    draw(p) {
-      p.rect(0, 0, p.w, p.h, C.night);
-      p.text(`${Math.max(0, Math.ceil(30 - t))}S`, 2, 2, C.sodiumLight);
-      p.text(`${bonks}`, p.w - 4 * String(bonks).length - 2, 2, flash ? C.red : C.mint);
-      holes.forEach((h, i) => {
-        const [x, y] = spot(i);
-        p.rect(x, y + 12, 18, 5, C.ink);
-        p.rect(x + 1, y + 13, 16, 3, C.asphalt);
-        if (h.kind) {
-          const shirt = h.kind === 'thief' ? C.red : C.blue;
-          p.rect(x + 5, y + 2, 8, 6, C.skin);
-          p.rect(x + 4, y + 1, 10, 2, h.kind === 'thief' ? C.ink : C.umber); // ski cap / hair
-          p.rect(x + 7, y + 4, 1, 1, C.ink);
-          p.rect(x + 10, y + 4, 1, 1, C.ink);
-          p.rect(x + 3, y + 8, 12, 5, shirt);
-          if (h.kind === 'thief') p.rect(x + 13, y + 8, 4, 4, C.paper); // the bag
-        }
-        if (h.hit) p.text('BONK', x + 1, y + 2, C.sodiumLight);
-      });
-      p.rect(0, p.h - 8, p.w, 8, C.plum);
-      p.center('RED CAPS ONLY', p.h - 7, C.paper);
-    },
-    down(x, y) {
-      holes.forEach((h, i) => {
-        const [hx, hy] = spot(i);
-        if (x >= hx && x < hx + 18 && y >= hy && y < hy + 17 && h.kind) {
-          bonks += h.kind === 'thief' ? 1 : -2;
-          if (h.kind === 'shopper') flash = 0.4;
-          h.kind = null;
-          h.hit = 0.25;
-        }
-      });
-    },
-    up() {},
-  };
-  return g;
-}
 
 // ---- Skee-Ball: an aim needle sways; hold for power; nine balls ----
 function skee(): Game {
@@ -188,166 +124,6 @@ function skee(): Game {
       hold = -1;
       const aim = 39 + Math.sin(t * 2.4) * 30;
       roll = { x: aim, y: 70, tx: aim + (Math.sin(t * 7) * 2), ty: 46 - pow * 44, k: 0 };
-    },
-  };
-  return g;
-}
-
-// ---- Claw: press to send it across, press to drop; dead center grips ----
-const PRIZES = [C.violet, C.sodiumLight, C.neon, C.mint, C.blue];
-export function claw(onGrab: (q: number) => boolean): Game {
-  let x = 6, phase: 'wait' | 'move' | 'down' | 'up' | 'done' = 'wait', y = 6, got = false, hold = 0;
-  const items = PRIZES.map((c, i) => ({ c, x: 10 + i * 14 + (i % 2) * 3, y: 52 + (i % 2) * 4 }));
-  const g: Game = {
-    over: false, q: 0,
-    update(dt) {
-      if (phase === 'move') x = Math.min(72, x + dt * 24);
-      if (phase === 'move' && x >= 72) phase = 'down';
-      if (phase === 'down') {
-        y += dt * 30;
-        if (y >= 46) {
-          const best = items.reduce((a, b) => (Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a));
-          const d = Math.abs(best.x - x);
-          const q = Math.max(0.05, 0.9 - (0.7 * d) / 7);
-          got = d < 8 && onGrab(q);
-          if (got) items.splice(items.indexOf(best), 1);
-          g.q = q;
-          phase = 'up';
-        }
-      }
-      if (phase === 'up') {
-        y -= dt * 24;
-        if (y <= 6) ((phase = 'done'), (hold = 0.8));
-      }
-      if (phase === 'done' && (hold -= dt) <= 0) ((g.over = true), (g.label = got ? 'GOT ONE' : 'SLIPPED'));
-    },
-    draw(p) {
-      p.rect(0, 0, p.w, p.h, C.navy);
-      for (let i = 0; i < p.w; i += 9) p.rect(i, 0, 1, p.h, C.night);
-      p.rect(0, 2, p.w, 2, C.stone);
-      p.rect(0, 62, p.w, p.h - 62, C.plum);
-      for (const it of items) {
-        circle(p, it.x, it.y, 5, it.c);
-        p.rect(it.x - 2, it.y - 2, 1, 1, C.ink).rect(it.x + 2, it.y - 2, 1, 1, C.ink);
-      }
-      p.rect(Math.round(x), 4, 1, Math.round(y) - 4, C.bone);
-      const open = phase === 'down' ? 3 : 1;
-      p.rect(Math.round(x) - 3, Math.round(y), 7, 2, C.stone);
-      p.rect(Math.round(x) - 3 - open, Math.round(y) + 2, 2, 4, C.stone).rect(Math.round(x) + 2 + open, Math.round(y) + 2, 2, 4, C.stone);
-      if (got && (phase === 'up' || phase === 'done')) circle(p, Math.round(x), Math.round(y) + 7, 4, C.sodiumLight);
-      p.rect(68, 62, 10, p.h - 62, C.ink);
-      p.text('PRIZE', 58, 66, C.paper);
-      if (phase === 'wait') p.text('PRESS TO GO', 4, 66, C.mint);
-      if (phase === 'move') p.text('PRESS TO DROP', 4, 66, C.sodiumLight);
-    },
-    down() {
-      if (phase === 'wait') phase = 'move';
-      else if (phase === 'move') phase = 'down';
-    },
-    up() {},
-  };
-  return g;
-}
-
-// ---- Night Shift: pinball. Left half of the table is the left flipper, right half the right. 3 balls. ----
-export function pinball(): Game {
-  const W = 78, H = 101;
-  let ball = { x: 72, y: 90, vx: 0, vy: -95 }, balls = 3, score = 0, launched = true, wait = 0;
-  const L = { on: false, a: 0 }, R = { on: false, a: 0 };
-  const bumpers = [{ x: 24, y: 30, r: 5, lit: 0 }, { x: 48, y: 24, r: 5, lit: 0 }, { x: 38, y: 44, r: 5, lit: 0 }];
-  const letters = 'NIGHT'.split('').map((ch, i) => ({ ch, x: 14 + i * 11, on: false }));
-  const flip = (side: -1 | 1, a: number) => {
-    const px = side < 0 ? 22 : 56, len = 15;
-    const ang = side < 0 ? 0.45 - a * 0.9 : Math.PI - 0.45 + a * 0.9;
-    return { x1: px, y1: 88, x2: px + Math.cos(ang) * len, y2: 88 + Math.sin(ang) * len };
-  };
-  const g: Game = {
-    over: false, q: 0, score: 0,
-    update(dt) {
-      L.a = Math.max(0, Math.min(1, L.a + (L.on ? 12 : -8) * dt));
-      R.a = Math.max(0, Math.min(1, R.a + (R.on ? 12 : -8) * dt));
-      for (const b of bumpers) b.lit = Math.max(0, b.lit - dt);
-      if (!launched) {
-        if ((wait -= dt) <= 0) ((ball = { x: 72, y: 90, vx: -5, vy: -100 }), (launched = true));
-        return;
-      }
-      const sub = 4;
-      for (let k = 0; k < sub; k++) {
-        const h = dt / sub;
-        ball.vy += 70 * h;
-        ball.x += ball.vx * h;
-        ball.y += ball.vy * h;
-        if (ball.x < 3) ((ball.x = 3), (ball.vx = Math.abs(ball.vx) * 0.8));
-        if (ball.x > W - 3) ((ball.x = W - 3), (ball.vx = -Math.abs(ball.vx) * 0.8));
-        if (ball.y < 3) ((ball.y = 3), (ball.vy = Math.abs(ball.vy) * 0.8));
-        // top-right curve sends launches left
-        if (ball.x > 60 && ball.y < 14) ball.vx -= 300 * h;
-        for (const b of bumpers) {
-          const dx = ball.x - b.x, dy = ball.y - b.y, d = Math.hypot(dx, dy);
-          if (d < b.r + 2 && d > 0) {
-            const nx = dx / d, ny = dy / d;
-            ball.x = b.x + nx * (b.r + 2);
-            ball.y = b.y + ny * (b.r + 2);
-            const sp = Math.max(70, Math.hypot(ball.vx, ball.vy));
-            ball.vx = nx * sp;
-            ball.vy = ny * sp;
-            if (b.lit <= 0) score += 500;
-            b.lit = 0.2;
-          }
-        }
-        if (ball.y < 10 && ball.vy < 0) for (const l of letters) if (!l.on && Math.abs(ball.x - l.x - 1) < 4) ((l.on = true), (score += 1000));
-        if (letters.every((l) => l.on)) (letters.forEach((l) => (l.on = false)), (score += 5000));
-        for (const [side, st] of [[-1, L], [1, R]] as const) {
-          const f = flip(side, st.a);
-          const ex = f.x2 - f.x1, ey = f.y2 - f.y1, len2 = ex * ex + ey * ey;
-          const u = Math.max(0, Math.min(1, ((ball.x - f.x1) * ex + (ball.y - f.y1) * ey) / len2));
-          const cx = f.x1 + ex * u, cy = f.y1 + ey * u, dx = ball.x - cx, dy = ball.y - cy, d = Math.hypot(dx, dy);
-          if (d < 2.5) {
-            const nx = d ? dx / d : 0, ny = d ? dy / d : -1;
-            ball.x = cx + nx * 2.5;
-            ball.y = cy + ny * 2.5;
-            const vn = ball.vx * nx + ball.vy * ny;
-            if (vn < 0) ((ball.vx -= 1.7 * vn * nx), (ball.vy -= 1.7 * vn * ny));
-            if (st.on && st.a < 1) ((ball.vy -= 120 * u), (ball.vx += side * -30 * u));
-          }
-        }
-        // slingshot walls toward the flippers
-        if (ball.y > 70 && ball.x < 14 && ball.y < 88) ((ball.vx = Math.abs(ball.vx) + 10), (score += 10));
-        if (ball.y > 70 && ball.x > W - 14 && ball.y < 88) ((ball.vx = -Math.abs(ball.vx) - 10), (score += 10));
-        if (ball.y > H + 3) {
-          balls--;
-          launched = false;
-          wait = 1;
-          if (balls <= 0) ((g.over = true), (g.score = score), (g.q = Math.min(1, score / PINBALL_TOP)), (g.label = `${score}`));
-          break;
-        }
-      }
-    },
-    draw(p) {
-      p.rect(0, 0, W, H, C.navy);
-      for (let y = 0; y < H; y += 2) for (let x = (y / 2) % 2; x < W; x += 6) p.rect(x, y, 1, 1, C.night);
-      // the lamp post on the playfield: it's the Night Shift
-      p.rect(64, 30, 2, 30, C.concrete).rect(60, 28, 9, 3, C.sodium).rect(58, 31, 13, 6, C.plum);
-      for (const l of letters) p.text(l.ch, l.x, 4, l.on ? C.sodiumLight : C.asphalt);
-      for (const b of bumpers) (circle(p, b.x, b.y, b.r, b.lit ? C.paper : C.red), circle(p, b.x, b.y, b.r - 2, b.lit ? C.sodiumLight : C.neon));
-      p.rect(0, 70, 12, 2, C.mint).rect(W - 12, 70, 12, 2, C.mint);
-      for (const [side, st] of [[-1, L], [1, R]] as const) {
-        const f = flip(side, st.a);
-        for (let i = 0; i <= 10; i++) p.rect(f.x1 + ((f.x2 - f.x1) * i) / 10 - 1, f.y1 + ((f.y2 - f.y1) * i) / 10 - 1, 3, 2, C.paper);
-      }
-      if (launched) circle(p, Math.round(ball.x), Math.round(ball.y), 2, C.bone);
-      p.rect(0, H - 8, W, 8, C.ink);
-      p.text(String(score), 2, H - 7, C.sodiumLight);
-      p.text(`BALL ${4 - Math.max(1, balls)}`, W - 26, H - 7, C.bone);
-      if (!L.on && !R.on && score === 0) (p.text('L', 14, 78, C.concrete), p.text('R', 61, 78, C.concrete)); // which half is which flipper
-    },
-    down(x) {
-      if (x < W / 2) L.on = true;
-      else R.on = true;
-    },
-    up() {
-      L.on = false;
-      R.on = false;
     },
   };
   return g;
@@ -666,14 +442,13 @@ function poker(): Game {
   return g;
 }
 
-// ---- Shuffleboard: the needle sways, hold for power. The far end is worth more; past it is nothing. ----
 export function newGame(id: MachineId, o: { shelf: number; speed: number; jackpot: string; house?: string; onGrab: (q: number, prize?: BuffKind) => boolean; field?: PusherField; grip?: number }): Game {
   switch (id) {
     case 'pusher': return coinPusher(o.field!);
     case 'whac': return whacV2();
     case 'skee': return skee();
     case 'claw': return clawV2(o.onGrab, o.grip ?? 0);
-    case 'pinball': return pinballV2();
+    case 'pinball': return nightShift();
     case 'cyclone': return cyclone(o.speed, o.jackpot);
     case 'darts': return darts();
     case 'pool': return pool();
@@ -717,9 +492,5 @@ export function idle(p: Pen, id: MachineId, t: number, extra: string) {
   for (let i = 0; i < 12; i++) p.rect(4 + i * 6, 4, 4, 2, (i + Math.floor(t * 6)) % 3 ? C.asphalt : C.sodium);
   p.center(id === 'poker' ? 'DEAL' : 'PRESS', 20, blink ? C.sodiumLight : C.sodium, 2);
   p.center(id === 'poker' ? 'ME IN' : 'PLAY', 33, blink ? C.sodiumLight : C.sodium, 2);
-  if (id === 'pinball') {
-    p.center('HIGH SCORES', 52, C.mint);
-    HOUSE_SCORES.forEach(([n, v], i) => p.text(`${n} ${v}`, 12, 60 + i * 7, C.bone));
-  }
-  if (extra) p.center(extra, id === 'pinball' ? 96 : 60, C.mint);
+  if (extra) p.center(extra, 60, C.mint);
 }
