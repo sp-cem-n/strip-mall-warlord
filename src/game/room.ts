@@ -7,13 +7,13 @@ import { FIGHTS, REGIONS, type Currency, type RegionId } from './defs';
 import { asphaltMult, bal, cleared, earn, log, rentPerSec, spend } from './economy';
 import { rand } from './rng';
 import type { GameState } from './state';
+import { seedPusher, type PusherField } from './pusher';
+export type { PusherField } from './pusher';
 
 export type MachineId = 'pusher' | 'whac' | 'skee' | 'claw' | 'pinball' | 'cyclone' | 'darts' | 'pool' | 'poker' | 'foos' | 'shuffle' | 'trivia' | 'tabs' | 'blackjack' | 'fairway';
 export type BuffKind = 'bat' | 'duck' | 'troll' | 'ball' | 'slap' | 'quiz' | 'genius' | 'tip' | 'word';
 export type Cost = { cur: Currency | 'tickets'; n: number };
 export interface Reward { cash?: number; goodwill?: number; tickets?: number; equity?: number; buff?: BuffKind; slips?: number; big?: boolean; slip?: boolean; text: string }
-export interface PusherCoin { x: number; y: number; layer: 'shelf' | 'field'; kind: 'coin' | 'rent' | 'ticket' }
-export interface PusherField { coins: PusherCoin[]; hopper: number; tower: number; inn: number; out: number; rng?: number }
 export interface RoomState {
   unlocked: MachineId[]; // survives paving
   attract: Partial<Record<MachineId, number>>; // Attract Mode level, 0-3
@@ -90,12 +90,15 @@ const or = (f: (s: GameState) => boolean) => (s: GameState) => offRamp(s) && f(s
 const bypassRent = (s: GameState) => rent(s, 1);
 export const MACHINES: MachineDef[] = [
   {
-    id: 'pusher', region: 0, name: 'Coin Pusher', blurb: 'Three coins a game. The pile stays. Drop them when the chute is over the shelf; coins off the edge pay cash.', needs: 'Lease the Fun Zone', unlock: funZone, cost: rentCost(5), secs: 5,
+    id: 'pusher', region: 0, name: 'Coin Pusher', blurb: 'Five coins a game. Move to aim, click (or Space) to drop. Land them in front of the pusher, away from the gutters; the pile stays and coins off the front pay.', needs: 'Lease the Fun Zone', unlock: funZone, cost: rentCost(5), secs: 5,
     pay: (s, q) => {
       const cost = rent(s, 0) * 5;
       const pile = Math.min(1, (s.room.pusher?.coins.length ?? s.room.shelf[0] * 3) / 40);
       const token = q > 0.45 && rand(s) < 0.22 ? 8 + Math.floor(rand(s) * 13) : 0;
-      const rentCheck = q > 0.92 && (s.room.pusher?.coins.some((c) => c.kind === 'rent') === false || pile > 0.5);
+      // a game you played knows whether the Rent Check went over; Attract Mode and the bot roll for it
+      const f = s.room.pusher;
+      const rentCheck = f?.rentOut ?? (q > 0.92 && (f?.coins.some((c) => c.kind === 'rent') === false || pile > 0.5));
+      if (f) delete f.rentOut;
       const tickets = Math.round((3 + 27 * q) * (0.4 + 0.6 * Math.max(0.3, pile))) + token;
       // the Rent Check is the room's one cash jackpot
       return { tickets, cash: rentCheck ? cost * 24 : undefined, big: q > 0.85 || rentCheck, text: (rentCheck ? 'The Rent Check went over the edge.' : q > 0.7 ? 'A clean shove.' : q > 0.35 ? 'A few off the edge.' : 'Mostly stuck.') + (token ? ' A ticket token went over too.' : '') };
@@ -394,31 +397,14 @@ export function pokerQ(s: GameState, good: boolean) {
   return x < royal ? 1 : x < top ? 0.75 : x < call ? 0.5 : x < well ? 0.25 : 0;
 }
 
-export function seedPusher(): PusherField {
-  const coins: PusherCoin[] = [];
-  for (let i = 0; i < 22; i++) coins.push({ x: 8 + ((i * 19 + i * i * 3) % 62), y: 40 + ((i * 13 + 5 * (i % 5)) % 20), layer: 'field', kind: 'coin' });
-  for (let i = 0; i < 8; i++) coins.push({ x: 10 + ((i * 17 + 3) % 50), y: 26 + (i % 4), layer: 'shelf', kind: 'coin' });
-  coins.push({ x: 28, y: 44, layer: 'field', kind: 'rent' });
-  return { coins, hopper: 42, tower: 8, inn: 0, out: 0 };
-}
-export const ensurePusher = (s: GameState) => (s.room.pusher ??= seedPusher());
+export const ensurePusher = (s: GameState) => (s.room.pusher?.v === 2 ? s.room.pusher : (s.room.pusher = seedPusher())); // older saves had the 3-coin pile: a fresh table
 // The pile has its own little RNG so the cosmetic pile never shifts the game's seeded stream (fights, finds, the bot).
 function pileRand(f: PusherField) {
   f.rng = (Math.imul(f.rng ?? 1997, 1103515245) + 12345) & 0x7fffffff;
   return f.rng / 0x80000000;
 }
+// The Rent Check comes back: when nobody has knocked it in for a while, the attendant drops a new one on the block.
 function tickPusher(s: GameState, dt: number) {
   const f = ensurePusher(s);
-  const rand = () => pileRand(f);
-  f.hopper -= dt;
-  if (f.hopper <= 0) {
-    f.hopper = 35 + rand() * 25;
-    const n = Math.min(8, 40 - f.coins.length);
-    for (let i = 0; i < n; i++) f.coins.push({ x: 10 + rand() * 20, y: 40 + rand() * 8, layer: 'field', kind: rand() < 0.08 ? 'ticket' : 'coin' });
-  }
-  if (f.tower > 0 && rand() < dt / 60) {
-    f.tower = Math.max(0, f.tower - 1);
-    f.coins.push({ x: 22 + rand() * 8, y: 50, layer: 'field', kind: f.tower === 0 ? 'rent' : 'coin' });
-  }
-  if (f.coins.length > 56) f.coins.splice(0, f.coins.length - 56);
+  if (!f.coins.some((c) => c.kind === 'rent') && pileRand(f) < dt / 900) f.coins.push({ x: 30 + pileRand(f) * 40, y: 8, top: true, kind: 'rent' });
 }
