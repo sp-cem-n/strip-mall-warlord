@@ -1,5 +1,5 @@
 // Headless balance run: a scripted player plays N hours; prints milestones, per-lot fight stats and 30-minute snapshots.
-// Usage: bun scripts/balance.ts [hours=20] [seed=1991] [--every=600] [--active] [--idle] [--room] [--pave=H] [--convert=0.5] [--quiet] [--knob NAME=value ...]
+// Usage: bun scripts/balance.ts [hours=20] [seed=1991] [--every=600] [--active] [--idle] [--room] [--pave=H] [--early] [--convert=0.5] [--quiet] [--knob NAME=value ...]
 //   check-in: --every=600 (default)   active: --active --every=10   active + arcade: --active --room --every=10   idle: --idle
 //   --knob swaps a knobs.ts constant for this run only, e.g. --knob FIGHT_TIMEOUT=45 --knob "LOT_JUMP=[[2,1.45,1.103,1.286,0.619,1.089],[2,5,1.01,0.45]]"
 //   --guard: check-in, active and skilled on 6 seeds; exits 1 if pacing, losses or walls leave the targets. Run it before tagging.
@@ -36,7 +36,7 @@ if (args.includes('--guard')) await guard();
 
 const { FIGHTS, REGIONS, SHOP_LIST } = await import('../src/game/defs');
 const { botAct, describeCrew } = await import('../src/game/bot');
-const { lotsTaken, newGame, rentPerSec } = await import('../src/game/economy');
+const { lotsTaken, newGame, regionDone, rentPerSec } = await import('../src/game/economy');
 const { fightLabel, onScreen, simulateAway, step } = await import('../src/game/sim');
 for (const sh of SHOP_LIST) onScreen.add(sh.id); // the active player scrolls to whoever walks in
 const { fmt, fmtTime } = await import('../src/ui/format');
@@ -48,7 +48,7 @@ const seed = nums[1] ?? 1991;
 const every = Number(flag('every') ?? (args.includes('--active') || args.includes('--skilled') ? 10 : 600));
 const quiet = args.includes('--quiet');
 const skilled = args.includes('--skilled');
-const o: BotOpts = { active: skilled || args.includes('--active'), room: skilled || args.includes('--room'), skilled, manual: !args.includes('--idle'), pave: flag('pave') === undefined ? undefined : Number(flag('pave')), convert: Number(flag('convert') ?? 0.5) };
+const o: BotOpts = { active: skilled || args.includes('--active'), room: skilled || args.includes('--room'), skilled, manual: !args.includes('--idle'), pave: flag('pave') === undefined ? undefined : Number(flag('pave')), early: args.includes('--early'), convert: Number(flag('convert') ?? 0.5) };
 
 let s: GameState = newGame(seed);
 const seen = new Set<string>();
@@ -63,7 +63,9 @@ let nextAct = 0;
 let climb: [number, number] | null = null; // Route 9 losses / fights on the climb to the first dawn: the guard's loss window
 let nextSnap = 1800;
 const t0 = Date.now();
+let dawnAt = 0; // the first full clear, early repaves or not
 while (s.totalTime < hours * 3600) {
+  if (!dawnAt && regionDone(s, 0)) dawnAt = s.totalTime;
   if (s.totalTime >= nextAct) {
     s = botAct(s, o, every);
     nextAct = s.totalTime + (o.active || s.totalTime >= 1800 ? every : Math.min(every, 60)); // check-in players watch the first half hour
@@ -118,7 +120,7 @@ for (const r of [0, 1] as const)
     console.log(`${l.short.padEnd(14)} ${(t ? fmtTime(t) : '-').padStart(8)}   ${`${st.fw}/${st.fl}`.padStart(11)}  ${((100 * st.fl) / Math.max(1, st.fw + st.fl)).toFixed(0).padStart(4)}%  ${((100 * st.hp) / Math.max(1, st.fw)).toFixed(0).padStart(6)}%  ${`${st.w}/${st.l}`.padStart(8)}  ${((100 * st.l) / Math.max(1, st.w + st.l)).toFixed(0).padStart(4)}%  ${String(st.boss).padStart(5)}`);
   });
 const tt = (k: string) => (done[k] ? fmtTime(done[k]) : '-');
-console.log(`\nSUMMARY mode="${mode}" lot=${tt("0-0")} bigbox=${tt("0-1")} outlet=${tt("0-2")} route9=${tt('0-5')} galleria=${tt(`1-${REGIONS[1].lots.length - 1}`)} bypass=${REGIONS[1].lots.map((_, z) => tt(`1-${z}`).replace(/ /g, '')).join(',')} losses=${(climb ?? [s.crews[0].losses, s.crews[0].wins + s.crews[0].losses]).join('/')}`);
+console.log(`\nSUMMARY mode="${mode}" lot=${tt("0-0")} bigbox=${tt("0-1")} outlet=${tt("0-2")} route9=${tt('0-5')} galleria=${tt(`1-${REGIONS[1].lots.length - 1}`)} bypass=${REGIONS[1].lots.map((_, z) => tt(`1-${z}`).replace(/ /g, '')).join(',')} dawn=${dawnAt ? fmtTime(dawnAt).replace(/ /g, '') : '-'} asphalt=${s.asphalt} paves=${s.paves} losses=${(climb ?? [s.crews[0].losses, s.crews[0].wins + s.crews[0].losses]).join('/')}`);
 if (quiet) process.exit(0);
 console.log('\nMilestones');
 lines.forEach((l) => console.log(l));

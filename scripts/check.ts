@@ -1,7 +1,7 @@
 // Small invariant checks. Run: bun scripts/check.ts
-import { BATTLERS, FIGHTS, PATROL_WINS, GOODWILL_PER_EQUITY, MAX_SLOTS, OFFLINE_CAP_SECONDS, REGIONS, SHOPS, SMOKE_BREAK_SECONDS, SHOP_LIST, START_SLOTS, STEP, WEAK_BONUS } from '../src/game/defs';
+import { BATTLERS, EARLY_PAVE, FIGHTS, PATROL_WINS, GOODWILL_PER_EQUITY, MAX_SLOTS, OFFLINE_CAP_SECONDS, REGIONS, SHOPS, SMOKE_BREAK_SECONDS, SHOP_LIST, START_SLOTS, STEP, WEAK_BONUS } from '../src/game/defs';
 import { auras, enemyLineup, startBattle, statsOf, stepBattle } from '../src/game/battle';
-import { advance, hearHimOut, strangerHere, topFight, asphaltGain, fieldFull, autoCovers, buyPatrol, buySlot, convert, curb, forLease, lease, lineupOf, newGame, patrolBlock, powerLevel, rentPerSec, patrolPrice, pave, renovate, renovateCost, joined, roster, sinkHpBonus, sinkStatMult, slotsOf, slotsUsed, tierOf, toggleField, train, trainCost, view } from '../src/game/economy';
+import { advance, hearHimOut, strangerHere, topFight, asphaltGain, PAVE_ASPHALT, fieldFull, autoCovers, buyPatrol, buySlot, convert, curb, forLease, lease, lineupOf, newGame, patrolBlock, powerLevel, rentPerSec, patrolPrice, pave, renovate, renovateCost, joined, roster, sinkHpBonus, sinkStatMult, slotsOf, slotsUsed, tierOf, toggleField, train, trainCost, view } from '../src/game/economy';
 import { loadGame, old, saveGame } from '../src/game/save';
 import { blitzCost, buyBlitz, buyLandmark, consultOpen, hireConsultant, landmarkCost } from '../src/game/sinks';
 import { collectFind, fightRate, onScreen, simulateAway, step } from '../src/game/sim';
@@ -199,9 +199,9 @@ check('advance stops at the frontier', advance(s, 0, 1) === null && advance(s, 0
   t.crews[0].kills = 0;
   for (let i = 0; i < 20000 && !t.ending; i++) step(t);
   check('beating the Developer: the dawn ending, no Bypass and no stranger yet', !t.bypass && t.ending === 1 && !strangerHere(t) && roster(t, 0).some(([id]) => id === 'developer'));
-  t.paves = 1;
+  t.paved = FIGHTS[0].length;
   check('after a repave the stranger waits in the Fun Zone; hearing him out opens the Bypass with its sign closed', strangerHere(t) && (hearHimOut(t), t.bypass && !!t.crews[1].closed && !strangerHere(t)));
-  t.paves = 0;
+  t.paved = 0;
   t.crews[1].closed = false;
   check('the Bypass is a whole new crew: Self Storage, one Auction Hunter', roster(t, 1).length === 1 && roster(t, 1)[0][0] === 'auction');
   check('after dawn: farming the fight before the Developer (he works for you now)', (() => { const w = t.crews[0].wins; for (let i = 0; i < 2000; i++) step(t); return t.crews[0].wins > w && t.crews[0].at === FIGHTS[0].length - 2; })());
@@ -230,7 +230,36 @@ check('advance stops at the frontier', advance(s, 0, 1) === null && advance(s, 0
   pave(t);
   check(`pave Route 9: +${gain} asphalt, Route 9 crew restarts, Bypass untouched`, t.asphalt === gain && Object.keys(t.crews[0].shops).join() === 'pawn' && t.goodwill === 0 && JSON.stringify(t.crews[1].shops) === bpCrew && t.bypass);
   check('asphalt only boosts Route 9', statsOf(t, 0, 'fixer', 1).hp > BATTLERS.fixer.hp && statsOf(t, 1, 'auction', 1).hp === BATTLERS.auction.hp);
-  check('pave needs the ending', asphaltGain(newGame(5)) === 0);
+  check('no asphalt before the first lot falls', asphaltGain(newGame(5)) === 0);
+}
+{
+  // Repaving early: only new ground pays, at EARLY_PAVE; dawn pays the rest; after dawn only full clears pay.
+  const lot = (n: number) => FIGHTS[0].findIndex((f, i) => f.boss && FIGHTS[0].slice(0, i + 1).filter((g) => g.boss).length === n) + 1;
+  const t = newGame(21);
+  t.crews[0].frontier = lot(1);
+  const g1 = asphaltGain(t);
+  check(`early repave after lot 1: +${g1} asphalt (${Math.round(EARLY_PAVE * 100)}% of ${lot(1) + 10})`, g1 === Math.floor(EARLY_PAVE * (lot(1) + 10)) && g1 > 0);
+  pave(t);
+  check('an early repave restarts Route 9 and brings no stranger', t.asphalt === g1 && t.crews[0].frontier < lot(1) && !strangerHere(t));
+  t.crews[0].frontier = lot(1);
+  check('the same ground never pays twice', asphaltGain(t) === 0);
+  t.crews[0].frontier = lot(2);
+  check('new ground pays', asphaltGain(t) === Math.floor(EARLY_PAVE * (lot(2) - lot(1) + 10)));
+  pave(t);
+  const early = t.asphalt;
+  finish(t, 0);
+  const rest = asphaltGain(t);
+  pave(t);
+  check(`dawn pays the unpaved rest (+${rest}); early paving forfeits ${PAVE_ASPHALT - t.asphalt}`, t.asphalt === early + rest && t.asphalt < PAVE_ASPHALT && strangerHere(t));
+  t.crews[0].frontier = lot(3);
+  check('after dawn an early repave pays nothing', asphaltGain(t) === 0);
+  finish(t, 0);
+  check(`after dawn every full clear pays ${PAVE_ASPHALT}`, asphaltGain(t) === PAVE_ASPHALT);
+  const old = newGame(22);
+  (old as Partial<GameState>).paved = undefined;
+  old.paves = 2;
+  saveGame(old);
+  check('old saves that repaved count as dawned', (loadGame() as GameState).paved === FIGHTS[0].length);
 }
 {
   // A player who walks into the Bypass with nothing banked still wins the first fight on Lv 1 Self Storage alone.

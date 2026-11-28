@@ -1,6 +1,6 @@
 // A scripted player for balance runs and the debug `advance` param. Plays like someone who checks in now and then.
 import { FIGHTS, RETRY_AFTER, ROLES, SHOPS, REGIONS, type RegionId } from './defs';
-import { advance, bal, hearHimOut, strangerHere, buyPatrol, buySlot, convert, curb, forLease, leased, lease, lineupOf, lotsTaken, patrolBlock, patrolPrice, pave, purse, regionDone, renovate, renovateCost, slotPrice, topFight, train, trainCost, view } from './economy';
+import { advance, asphaltGain, bal, hearHimOut, strangerHere, buyPatrol, buySlot, convert, curb, forLease, leased, lease, lineupOf, lotsTaken, patrolBlock, patrolPrice, pave, purse, regionDone, renovate, renovateCost, slotPrice, topFight, train, trainCost, view } from './economy';
 import { collectFind, fightRate } from './sim';
 import { LANDMARKS, buyLandmark, landmarkCost, landmarkOpen } from './sinks';
 import type { GameState } from './state';
@@ -68,6 +68,7 @@ export interface BotOpts {
   active?: boolean; // grabs walk-ins and calls plays
   manual?: boolean; // presses Advance (default true); false = pure idle
   pave?: number; // paves Route 9 after farming its last fight this many hours (undefined = never)
+  early?: boolean; // the cheese test: repaves before dawn every time a new lot falls
   doneAt?: number;
   convert?: number; // share of Goodwill converted to Equity once the Bypass is open
   room?: boolean; // plays the arcade / bar half the time it's online
@@ -157,6 +158,7 @@ export function botAct(s: GameState, o: BotOpts = {}, dt = 10): GameState {
       o.doneAt = undefined;
     }
   }
+  if (o.early && !regionDone(s, 0) && asphaltGain(s) > 0 && FIGHTS[0][s.crews[0].frontier - 1]?.boss) (convert(s), pave(s));
   if (o.active && s.bypass) view(s, s.view === 0 ? 1 : 0); // the active player flips between crews
   return s;
 }
