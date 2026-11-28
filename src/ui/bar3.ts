@@ -2,7 +2,14 @@
 // Like every cabinet they only report q (0..1); room.ts pays. In-game money only.
 import { C } from '../art/palette';
 import { BJ_Q } from '../game/room';
+import { backBar } from './barscene';
 import { circle, type Game, type Pen } from './machines';
+
+// a suit pip, 5 rows: diamond, heart, club, spade
+export function pip(p: Pen, suit: number, cx: number, cy: number, c: number) {
+  const rows = [[1, 2, 3, 2, 1], [2, 3, 3, 2, 1], [1, 2, 3, 1, 1], [1, 2, 3, 3, 1]][suit];
+  rows.forEach((w, k) => p.rect(cx - w, cy - 2 + k, w * 2, 1, c));
+}
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const tri = (t: number, period: number) => {
@@ -47,28 +54,40 @@ export function pullTabs(): Game {
       if (end >= 0 && (end += dt) > 1.6) g.over = true;
     },
     draw(p) {
-      p.rect(0, 0, p.w, p.h, C.umber);
-      for (let y = 0; y < p.h; y += 4) p.rect(0, y, p.w, 1, C.brick); // the bartop
+      backBar(p);
+      // the box, flaps up, and the bucket for the blanks
+      p.rect(10, 92, 74, 66, C.ink).rect(12, 94, 70, 62, C.tan).rect(12, 94, 70, 6, C.umber);
+      p.rect(14, 80, 6, 16, C.tan).rect(74, 82, 6, 14, C.tan);
+      for (let k = 0; k < 10; k++) p.rect(18 + k * 6, 90, 4, 6, C.sodiumLight);
+      p.rect(18, 106, 58, 40, C.paper);
+      p.text('PULL TABS', 29, 110, C.red), p.text('3 ALIKE', 33, 120, C.ink), p.text('PAYS', 39, 128, C.ink), p.text('777 TOP', 33, 137, C.red);
+      p.rect(242, 128, 28, 34, C.ink).rect(244, 130, 24, 30, C.concrete).rect(244, 130, 24, 2, C.stone);
+      const blanks = open.filter((t, ti) => t.every(Boolean) && !(tickets[ti][0] === tickets[ti][1] && tickets[ti][1] === tickets[ti][2])).length;
+      for (let k = 0; k < blanks * 2; k++) p.rect(247 + k * 3, 122 + (k % 2) * 3, 2, 9, C.sodiumLight);
       tickets.forEach((t, ti) => {
-        const x = 3 + ti * 25;
-        p.rect(x, 6, 23, 52, C.ink).rect(x + 1, 7, 21, 50, ti === 1 ? C.sodiumLight : ti === 2 ? C.mint : C.neon);
-        p.text('LUCKY', x + 2, 9, C.ink);
+        const x = 94 + ti * 48, y = 70 + ti * 2;
+        p.rect(x + 2, y + 2, 42, 96, C.ink).rect(x, y, 42, 96, C.ink).rect(x + 1, y + 1, 40, 94, C.sodiumLight);
+        p.rect(x + 1, y + 1, 40, 11, C.red);
+        p.text('LUCKY 7', x + 7, y + 4, C.paper);
         t.forEach((sym, w) => {
-          const y = 18 + w * 12;
+          const wy = y + 16 + w * 26;
+          p.rect(x + 4, wy, 34, 22, C.ink);
           if (open[ti][w]) {
-            p.rect(x + 2, y, 19, 10, C.paper);
-            p.text(SYMS[sym].slice(0, 4), x + 3 + (4 - Math.min(4, SYMS[sym].length)) * 2, y + 3, sym === 0 ? C.red : C.ink);
+            p.rect(x + 5, wy + 1, 32, 20, C.paper);
+            const name = SYMS[sym], k = name.length > 2 ? 1 : 2;
+            p.text(name, x + 21 - Math.floor((name.length * 4 * k - k) / 2), wy + (k === 2 ? 6 : 8), sym === 0 ? C.red : sym === 4 ? C.stone : C.ink, k);
           } else {
-            p.rect(x + 2, y, 19, 10, C.stone);
-            for (let k = 0; k < 4; k++) p.rect(x + 3 + k * 5, y + 4, 3, 1, C.concrete); // the perforation
+            p.rect(x + 5, wy + 1, 32, 20, C.teal);
+            for (let k = 0; k < 8; k++) p.rect(x + 6 + k * 4, wy + 1, 2, 1, C.mint);
+            p.text('PULL', x + 13, wy + 9, C.paper);
           }
         });
       });
-      p.center(end >= 0 ? (g.label ?? '') : msg, 64, end >= 0 && won > 0 ? C.sodiumLight : C.paper);
+      p.rect(0, p.h - 9, p.w, 9, C.ink).center(end >= 0 ? (g.label ?? '') : msg, p.h - 7, end >= 0 && won > 0 ? C.sodiumLight : C.bone);
     },
     down(x) {
       if (end >= 0) return;
-      pull(clamp(Math.floor((x - 3) / 25), 0, 2));
+      pull(clamp(Math.floor((x - 94) / 48), 0, 2));
     },
     up() {},
     key(k, down) {
@@ -95,6 +114,17 @@ const valueOf = (hand: number[]) => {
 };
 export const bjValue = valueOf;
 const BUTTONS = ['HIT', 'STD', 'DBL', 'SPL'];
+// the felt, the bartender and the shoe, with no hand dealt (also the screen between hands)
+export function bjTable(p: Pen) {
+  backBar(p, 54);
+  // the bartender, behind the felt
+  p.rect(126, 14, 28, 26, C.skin).rect(126, 12, 28, 5, C.ink).rect(133, 24, 3, 3, C.ink).rect(144, 24, 3, 3, C.ink).rect(134, 33, 12, 2, C.tan);
+  p.rect(118, 40, 44, 16, C.paper).rect(137, 40, 6, 16, C.brick);
+  p.rect(10, 56, 260, 116, C.umber).rect(14, 58, 252, 112, C.forest).rect(16, 60, 248, 108, C.green);
+  for (let y = 62; y < 166; y += 2) for (let x = 18 + (y % 4); x < 262; x += 4) p.rect(x, y, 1, 1, C.forest);
+  for (let i = 0; i <= 40; i++) p.rect(40 + i * 5, Math.round(112 - Math.sin((i / 40) * Math.PI) * 18), 3, 1, C.sodium);
+  p.center('DEALER STANDS ON 17', 116, C.sodiumLight);
+}
 export function blackjack(): Game {
   const shoe: number[] = [];
   for (let d = 0; d < 6; d++) for (let c = 0; c < 52; c++) shoe.push(c);
@@ -145,12 +175,12 @@ export function blackjack(): Game {
     }
   };
   const card = (p: Pen, c: number, x: number, y: number, down = false) => {
-    p.rect(x, y, 13, 18, C.ink);
-    if (down) return void p.rect(x + 1, y + 1, 11, 16, C.navy).rect(x + 3, y + 3, 7, 12, C.blue);
-    const red = Math.floor(c / 13) % 4 < 2;
-    p.rect(x + 1, y + 1, 11, 16, C.paper);
-    p.text(RANK[c % 13], x + 2, y + 2, red ? C.red : C.ink);
-    p.rect(x + 5, y + 10, 3, 3, red ? C.red : C.ink);
+    p.rect(x + 1, y + 1, 22, 30, C.ink).rect(x, y, 22, 30, C.ink);
+    if (down) return void p.rect(x + 1, y + 1, 20, 28, C.navy).rect(x + 3, y + 3, 16, 24, C.blue);
+    const red = Math.floor(c / 13) % 4 < 2, col = red ? C.red : C.ink;
+    p.rect(x + 1, y + 1, 20, 28, C.paper);
+    p.text(RANK[c % 13], x + 2, y + 2, col);
+    pip(p, Math.floor(c / 13) % 4, x + 11, y + 15, col);
   };
   const live = (i: number) => (i === 0 ? true : i === 1 ? true : i === 2 ? canDouble() : canSplit());
   const g: Game = {
@@ -164,27 +194,27 @@ export function blackjack(): Game {
       else settle();
     },
     draw(p) {
-      p.rect(0, 0, p.w, p.h, C.forest);
-      p.rect(2, 2, p.w - 4, p.h - 4, C.green).rect(3, 3, p.w - 6, p.h - 6, C.forest);
-      p.text('DEALER', 4, 4, C.sodiumLight);
-      house.forEach((c, i) => card(p, c, 4 + i * 9, 11, phase === 'you' && i === 1));
-      if (phase !== 'you') p.text(`${valueOf(house)}`, p.w - 14, 4, C.paper);
+      bjTable(p);
+      house.forEach((c, i) => card(p, c, 112 + i * 26, 64, phase === 'you' && i === 1));
+      if (phase !== 'you') p.rect(112 + house.length * 26, 70, 14, 9, C.ink).text(`${valueOf(house)}`, 114 + house.length * 26, 72, C.paper);
       const split = hands.length > 1;
       hands.forEach((h, k) => {
-        const x0 = split ? 4 + k * 37 : 4;
-        p.text(split ? `${valueOf(h.cards)}${h.bet > 1 ? 'X2' : ''}` : `YOU ${valueOf(h.cards)}${h.bet > 1 ? ' X2' : ''}`, x0, 33, phase === 'you' && k === at ? C.sodiumLight : C.bone);
-        h.cards.forEach((c, i) => card(p, c, x0 + i * (split ? 6 : 9), 40));
+        const x0 = split ? 70 + k * 90 : 112, step = split ? 12 : 16;
+        h.cards.forEach((c, i) => card(p, c, x0 + i * step, 124 - i * 2));
+        const v = `${valueOf(h.cards)}${h.bet > 1 ? ' X2' : ''}`, vx = x0 + 24 + (h.cards.length - 1) * step;
+        p.rect(vx, 130, v.length * 4 + 4, 9, phase === 'you' && k === at ? C.sodium : C.ink).text(v, vx + 2, 132, phase === 'you' && k === at ? C.ink : C.paper);
       });
+      for (let k = 0; k < 4; k++) p.rect(40, 140 - k * 3, 14, 3, [C.sodium, C.blue, C.red, C.sodiumLight][k]).rect(40, 140 - k * 3, 14, 1, C.paper);
       if (phase === 'you')
-        BUTTONS.forEach((b, i) => {
-          const x = 3 + i * 18;
-          p.rect(x, p.h - 13, 17, 10, C.ink).rect(x + 1, p.h - 12, 15, 8, live(i) ? [C.red, C.navy, C.sodium, C.violet][i] : C.asphalt);
-          p.text(b, x + 3, p.h - 10, live(i) ? C.paper : C.concrete);
+        BUTTONS.forEach((_, i) => {
+          const x = 20 + i * 62, lab = `${['HIT', 'STAND', 'DOUBLE', 'SPLIT'][i]} ${'HSDP'[i]}`;
+          p.rect(x, p.h - 15, 58, 12, C.ink).rect(x + 1, p.h - 14, 56, 10, live(i) ? C.sodiumLight : C.asphalt);
+          p.text(lab, x + 29 - lab.length * 2, p.h - 11, live(i) ? C.ink : C.concrete);
         });
-      else p.center(end >= 0 ? (g.label ?? '') : 'DEALER DRAWS', p.h - 11, C.sodiumLight);
+      else p.rect(0, p.h - 12, p.w, 12, C.ink).center(end >= 0 ? (g.label ?? '') : 'DEALER DRAWS', p.h - 9, C.sodiumLight);
     },
     down(x, y) {
-      if (y >= 76 - 14) act(clamp(Math.floor((x - 3) / 18), 0, 3));
+      if (y >= 176 - 16) act(clamp(Math.floor((x - 20) / 62), 0, 3));
     },
     up() {},
     key(k, down) {

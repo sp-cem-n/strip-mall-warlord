@@ -8,7 +8,7 @@ import { clawV2, whacV2 } from './arcade';
 import { nightShift } from './pinball';
 import { coinPusher } from './coinpusher';
 import { shuffleV2 } from './shuffle';
-import { blackjack, fairway, pullTabs } from './bar3';
+import { bjTable, blackjack, fairway, pullTabs } from './bar3';
 
 export interface Pen {
   rect(x: number, y: number, w: number, h: number, c: number): Pen;
@@ -481,6 +481,7 @@ export function idle(p: Pen, id: MachineId, t: number, extra: string) {
   }
   if (id === 'foos') return foosIdle(p, t, extra);
   if (id === 'trivia') return triviaIdle(p, t, extra);
+  if (id === 'blackjack') return bjTable(p);
   if (id === 'shuffle') {
     p.rect(0, 0, p.w, p.h, C.umber).rect(6, 0, 66, p.h, C.bone);
     p.center('HIGH SCORES', 20, C.red);

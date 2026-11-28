@@ -184,7 +184,8 @@ const K = 6; // screen pixels per game pixel on the canvas; CSS fits it to the r
 // Quick games have no start or result screen: the table sits there ready, a click buys a game, and the win shows on the table for a moment.
 // The long ones (and the two with a high-score board) keep the PRESS PLAY screen and the YOU WON slip.
 const QUICK = new Set<MachineId>(['pusher', 'cyclone', 'claw', 'darts', 'tabs', 'poker', 'blackjack']);
-const screenOf = (m: MachineDef) => (['pusher', 'pinball'].includes(m.id) ? { w: 280, h: 176 } : ['pinball', 'pool', 'foos', 'shuffle'].includes(m.id) ? { w: 78, h: 101 } : { w: 78, h: 76 });
+const WIDE = new Set<MachineId>(['pusher', 'pinball', 'tabs', 'blackjack']); // the games rebuilt at 280x176
+const screenOf = (m: MachineDef) => (WIDE.has(m.id) ? { w: 280, h: 176 } : ['pinball', 'pool', 'foos', 'shuffle'].includes(m.id) ? { w: 78, h: 101 } : { w: 78, h: 76 });
 function Machine({ m, last }: { m: MachineDef; last: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const game = useRef<Game | null>(null);
@@ -246,7 +247,7 @@ function Machine({ m, last }: { m: MachineDef; last: string }) {
           const rs = result.current;
           if (QUICK.has(m.id) || (m.id === 'pinball' && !(rs?.slip && now < rs.until))) { // Night Shift's start screen is its own table and backglass
             // card games show the last hand; before the first, the cabinet lights (a fresh deal would be a hand you didn't pay for)
-            if (!preview.current && !['poker', 'tabs', 'blackjack'].includes(m.id)) preview.current = newGame(m.id, { ...opts(), onGrab: () => false });
+            if (!preview.current && !['poker', 'blackjack'].includes(m.id)) preview.current = newGame(m.id, { ...opts(), onGrab: () => false });
             if (preview.current) preview.current.draw(p, now / 1000);
             else idle(p, m.id, now / 1000, '');
             const band = rs && now < rs.until ? rs.text : 'CLICK TO PLAY';
