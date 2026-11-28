@@ -4,7 +4,7 @@ import { glyph } from '../art/font';
 import { C, HEX } from '../art/palette';
 import { foos, foosIdle, trivia, triviaIdle } from './bargames';
 import { BAR_HOUSE, type BuffKind, type MachineId, type PusherField } from '../game/room';
-import { clawV2, whacV2 } from './arcade';
+import { claw, cyclone, skee, whac } from './funzone';
 import { nightShift } from './pinball';
 import { coinPusher } from './coinpusher';
 import { shuffleV2 } from './shuffle';
@@ -53,118 +53,8 @@ export const circle = (p: Pen, cx: number, cy: number, r: number, c: number) => 
     p.rect(cx - w, cy + y, w * 2 + 1, 1, c);
   }
 };
-const tri = (t: number, period: number) => {
-  const x = (t / period) % 1;
-  return x < 0.5 ? x * 2 : 2 - x * 2;
-};
 
-// ---- Skee-Ball: an aim needle sways; hold for power; nine balls ----
-function skee(): Game {
-  let t = 0, balls = 9, score = 0, hold = -1, roll: { x: number; y: number; tx: number; ty: number; k: number } | null = null, last = '';
-  const RINGS: [number, number, number][] = [[39, 20, 50], [39, 24, 40], [39, 30, 30], [39, 36, 20], [39, 42, 10]];
-  const pts = (x: number, y: number) => {
-    if ((x < 12 || x > 66) && y < 14) return 100;
-    for (const [cx, cy, v] of RINGS) if (Math.hypot(x - cx, (y - cy) * 1.3) < 4 + (50 - v) / 2.4) return v;
-    return 0;
-  };
-  const g: Game = {
-    over: false, q: 0, score: 0,
-    update(dt) {
-      t += dt;
-      if (hold >= 0) hold += dt;
-      if (roll) {
-        roll.k += dt * 1.6;
-        if (roll.k >= 1) {
-          const v = pts(roll.tx, roll.ty);
-          score += v;
-          last = v ? `+${v}` : 'GUTTER';
-          roll = null;
-          if (--balls <= 0) ((g.over = true), (g.score = score), (g.q = Math.min(1, score / 450)), (g.label = `${score} PTS`));
-        }
-      }
-    },
-    draw(p) {
-      p.rect(0, 0, p.w, p.h, C.umber);
-      p.rect(8, 0, 62, p.h, C.tan);
-      for (let y = 0; y < p.h; y += 6) p.rect(8, y, 62, 1, C.umber);
-      p.rect(4, 2, 70, 48, C.ink);
-      p.rect(5, 3, 8, 8, C.neon).rect(65, 3, 8, 8, C.neon);
-      p.text('100', 5, 12, C.paper);
-      for (const [cx, cy, v] of [...RINGS].reverse()) {
-        const rr = 4 + (50 - v) / 2.4;
-        circle(p, cx, cy, Math.round(rr), v >= 40 ? C.sodium : v >= 20 ? C.concrete : C.asphalt);
-        circle(p, cx, cy, Math.round(rr) - 1, C.night);
-      }
-      for (const [cx, cy, v] of RINGS) p.text(String(v), cx - 3, cy - 2, C.bone);
-      const aim = 39 + Math.sin(t * 2.4) * 30;
-      if (!roll) {
-        p.rect(Math.round(aim), 60, 1, 10, C.sodiumLight);
-        p.rect(Math.round(aim) - 1, 58, 3, 2, C.sodiumLight);
-        if (hold >= 0) {
-          const pow = tri(hold, 1.6);
-          p.rect(72, 72 - pow * 20, 4, pow * 20, C.red);
-        }
-      } else {
-        const y = 70 + (roll.ty - 70) * roll.k - Math.sin(roll.k * Math.PI) * 8;
-        const x = roll.x + (roll.tx - roll.x) * roll.k;
-        circle(p, Math.round(x), Math.round(y), 2, C.paper);
-      }
-      p.rect(0, 52, p.w, 6, C.night);
-      p.text(`${score}`, 2, 53, C.sodiumLight);
-      p.text(`BALLS ${balls}`, 40, 53, C.bone);
-      if (last && !roll) p.text(last, 2, 66, C.mint);
-      if (balls === 9 && hold < 0 && !roll) p.text('HOLD', 30, 66, C.mint);
-    },
-    down() {
-      if (!roll && balls > 0) hold = 0;
-    },
-    up() {
-      if (hold < 0 || roll) return;
-      const pow = tri(hold, 1.6);
-      hold = -1;
-      const aim = 39 + Math.sin(t * 2.4) * 30;
-      roll = { x: aim, y: 70, tx: aim + (Math.sin(t * 7) * 2), ty: 46 - pow * 44, k: 0 };
-    },
-  };
-  return g;
-}
 
-// ---- Cyclone: 24 lights; stop it on the jackpot ----
-function cyclone(speed: number, jackpot: string): Game {
-  let t = Math.random() * 3, stopped = -1, hold = 0;
-  const g: Game = {
-    over: false, q: 0,
-    update(dt) {
-      if (stopped < 0) t += dt;
-      else if ((hold -= dt) <= 0) g.over = true;
-    },
-    draw(p, now) {
-      p.rect(0, 0, p.w, p.h, C.ink);
-      const cx = 39, cy = 40, n = Math.floor(t * speed) % 24;
-      const at = stopped >= 0 ? stopped : n;
-      for (let i = 0; i < 24; i++) {
-        const a = (i / 24) * Math.PI * 2 - Math.PI / 2;
-        const x = cx + Math.cos(a) * 30, y = cy + Math.sin(a) * 30;
-        const on = i === at;
-        const base = i === 0 ? C.red : C.asphalt;
-        circle(p, Math.round(x), Math.round(y), i === 0 ? 3 : 2, on ? (i === 0 ? C.sodiumLight : C.paper) : base);
-      }
-      p.center('JACKPOT', 30, C.red);
-      p.center(jackpot, 38, Math.floor(now * 3) % 2 ? C.sodiumLight : C.sodium);
-      if (stopped >= 0) p.center(stopped === 0 ? 'JACKPOT!' : stopped === 1 || stopped === 23 ? 'SO CLOSE' : 'NOPE', 48, C.mint);
-      else p.center('CLICK TO STOP', 48, C.bone);
-    },
-    down() {
-      if (stopped >= 0) return;
-      stopped = Math.floor(t * speed) % 24;
-      g.q = stopped === 0 ? 1 : stopped === 1 || stopped === 23 ? 0.5 : 0;
-      g.label = stopped === 0 ? 'JACKPOT' : g.q ? 'SO CLOSE' : 'NOPE';
-      hold = 1.4;
-    },
-    up() {},
-  };
-  return g;
-}
 
 
 // ================= The Off-Ramp =================
@@ -442,12 +332,14 @@ function poker(): Game {
   return g;
 }
 
+// the games rebuilt at 280x176, seen in 2.5D
+export const WIDE = new Set<MachineId>(['pusher', 'pinball', 'tabs', 'blackjack', 'whac', 'skee', 'claw', 'cyclone']);
 export function newGame(id: MachineId, o: { shelf: number; speed: number; jackpot: string; house?: string; onGrab: (q: number, prize?: BuffKind) => boolean; field?: PusherField; grip?: number }): Game {
   switch (id) {
     case 'pusher': return coinPusher(o.field!);
-    case 'whac': return whacV2();
+    case 'whac': return whac();
     case 'skee': return skee();
-    case 'claw': return clawV2(o.onGrab, o.grip ?? 0);
+    case 'claw': return claw(o.onGrab, o.grip ?? 0);
     case 'pinball': return nightShift();
     case 'cyclone': return cyclone(o.speed, o.jackpot);
     case 'darts': return darts();
@@ -462,6 +354,7 @@ export function newGame(id: MachineId, o: { shelf: number; speed: number; jackpo
   }
 }
 
+const still: Partial<Record<MachineId, Game>> = {};
 // What a cabinet shows between games: attract-mode lights.
 export function idle(p: Pen, id: MachineId, t: number, extra: string) {
   const blink = Math.floor(t * 2) % 2;
@@ -482,6 +375,14 @@ export function idle(p: Pen, id: MachineId, t: number, extra: string) {
   if (id === 'foos') return foosIdle(p, t, extra);
   if (id === 'trivia') return triviaIdle(p, t, extra);
   if (id === 'blackjack') return bjTable(p);
+  if (WIDE.has(id)) {
+    (still[id] ??= newGame(id, { shelf: 0, speed: 0, jackpot: '', onGrab: () => false })).draw(p, t);
+    const y0 = p.h - (extra ? 44 : 34);
+    p.rect(70, y0, 140, extra ? 38 : 28, C.ink).rect(72, y0 + 2, 136, 1, C.sodiumLight);
+    p.center('PRESS PLAY', y0 + 8, blink ? C.sodiumLight : C.sodium, 2);
+    if (extra) p.center(extra, y0 + 26, C.mint);
+    return;
+  }
   if (id === 'shuffle') {
     p.rect(0, 0, p.w, p.h, C.umber).rect(6, 0, 66, p.h, C.bone);
     p.center('HIGH SCORES', 20, C.red);

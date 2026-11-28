@@ -27,3 +27,25 @@ export function cabinet(p: Pen, title: string, t: number, glass = C.night, marqu
   for (let y = 20; y < p.h; y += 12) p.rect(4, y, 2, 2, (y / 12 + Math.floor(t * 4)) % 2 ? C.neon : C.plum).rect(p.w - 6, y, 2, 2, (y / 12 + Math.floor(t * 4)) % 2 ? C.plum : C.neon);
   p.rect(10, 14, p.w - 20, p.h - 14, glass);
 }
+
+// Draw small art bigger: a pen whose units are k screen pixels, starting at (ox, oy).
+export function zoom(p: Pen, ox: number, oy: number, k: number): Pen {
+  const z: Pen = {
+    w: p.w, h: p.h,
+    rect: (x, y, w, h, c) => (p.rect(ox + x * k, oy + y * k, Math.max(1, w * k), Math.max(1, h * k), c), z),
+    text: (s, x, y, c, kk = 1) => p.text(s, ox + x * k, oy + y * k, c, Math.round(kk * k)),
+    center: (s, y, c, kk = 1) => p.center(s, oy + y * k, c, Math.round(kk * k)),
+  };
+  return z;
+}
+export function oval(p: Pen, cx: number, cy: number, rx: number, ry: number, c: number) {
+  for (let y = -ry; y <= ry; y++) {
+    const w = Math.round(rx * Math.sqrt(Math.max(0, 1 - (y * y) / (ry * ry))));
+    p.rect(Math.round(cx - w), Math.round(cy + y), w * 2 + 1, 1, c);
+  }
+}
+// an LED readout: dark box, lit digits
+export function led(p: Pen, s: string, x: number, y: number, c = C.red, k = 2) {
+  p.rect(x, y, s.length * 4 * k + 2 * k, 7 * k, C.ink);
+  p.text(s, x + k, y + k, c, k);
+}

@@ -12,7 +12,7 @@ import { hearHimOut, strangerHere } from '../game/economy';
 import { GRAPEVINE, spendSlips, type Reward, ATTRACT_EVERY, QUIZ, BAR_HOUSE, BUFFS, HOUSE_SCORES, postShuffle, MACHINE, PERKS, attractOn, attractPrice, buffOn, buyAttract, buyPerk, canAfford, endPlay, ensurePusher, perk, perkInfo, perkPrice, postScore, shelfOf, slipText, startPlay, stopAttract, type BuffKind, type Cost, type MachineDef, type MachineId, type PerkId, type PrePerkId } from '../game/room';
 import { CURRENCY_SHORT } from '../game/defs';
 import { fmt, fmtTime } from './format';
-import { idle, newGame, pen, type Game } from './machines';
+import { idle, newGame, pen, WIDE, type Game } from './machines';
 import { drawSlip } from './arcade';
 import { register } from './audio';
 import { Pylon, leaveRoom, roomFrom } from './Pylon';
@@ -184,7 +184,6 @@ const K = 6; // screen pixels per game pixel on the canvas; CSS fits it to the r
 // Quick games have no start or result screen: the table sits there ready, a click buys a game, and the win shows on the table for a moment.
 // The long ones (and the two with a high-score board) keep the PRESS PLAY screen and the YOU WON slip.
 const QUICK = new Set<MachineId>(['pusher', 'cyclone', 'claw', 'darts', 'tabs', 'poker', 'blackjack']);
-const WIDE = new Set<MachineId>(['pusher', 'pinball', 'tabs', 'blackjack']); // the games rebuilt at 280x176
 const screenOf = (m: MachineDef) => (WIDE.has(m.id) ? { w: 280, h: 176 } : ['pinball', 'pool', 'foos', 'shuffle'].includes(m.id) ? { w: 78, h: 101 } : { w: 78, h: 76 });
 function Machine({ m, last }: { m: MachineDef; last: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
