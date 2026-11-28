@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'preact/hooks';
 import { DAWN } from '../game/content/dawn';
 import { app, tip } from '../app';
 import { ASPHALT_BONUS, REGIONS, type RegionId } from '../game/defs';
-import { lotsTaken, rentPerSec, view } from '../game/economy';
+import { asphaltGain, lotsTaken, regionDone, rentPerSec, view } from '../game/economy';
 import { lumps, rateLabel, type RateKey } from '../game/rates';
 import { MACHINES, roomOpen } from '../game/room';
 import { FZ_LOGO, icon, barLogoURL, titleSignURL } from './art';
@@ -146,6 +146,11 @@ export function Pylon({ room = false }: { room?: boolean }) {
           </div>
           <div class="legs">
             <i />
+            {r === 0 && !room && regionDone(s, 0) && (
+              <button class="pave-plate" onClick={() => ((s.ending = 1), (app.tip = null), app.refresh())} {...tip('Pave Route 9', `+${asphaltGain(s)} asphalt: +${Math.round(asphaltGain(s) * ASPHALT_BONUS * 100)}% Route 9 rent, stats and Goodwill, forever.`, 'Tickets and the arcade carry over.')}>
+                Pave Route 9 (+{asphaltGain(s)})
+              </button>
+            )}
             <i />
           </div>
         </div>

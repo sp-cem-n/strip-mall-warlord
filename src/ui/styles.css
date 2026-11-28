@@ -87,6 +87,9 @@ button { font: inherit; }
 /* a steel collar and two bolts where each post meets the cabinet */
 .legs i::before { content: ''; position: absolute; top: 0; left: -4px; width: 18px; height: 10px; background: var(--stone); border: 2px solid var(--ink); box-shadow: inset 2px 2px 0 var(--bone), inset -1px -1px 0 var(--asphalt); z-index: 1; }
 .legs i::after { content: ''; position: absolute; top: 3px; left: 1px; width: 3px; height: 3px; background: var(--ink); box-shadow: 5px 0 0 var(--ink); z-index: 2; }
+/* after dawn on Route 9: a road-work plate hung between the posts; it reopens the dawn card */
+.pave-plate { align-self: flex-start; margin-top: 8px; padding: 1px 8px; font-family: 'Pixelify Sans', sans-serif; font-weight: 500; font-size: 13px; letter-spacing: 0.06em; color: var(--ink); background: var(--sodium); border: 2px solid var(--ink); box-shadow: inset 0 -3px 0 #a8694a, 2px 2px 0 var(--ink); cursor: pointer; white-space: nowrap; z-index: 1; }
+.pave-plate:hover { background: var(--sodium-light); }
 .debug { color: var(--red); align-self: center; }
 .speaker { padding: 2px; background: none; border: 4px solid; border-image: var(--btn) 2 fill / 4px; cursor: pointer; line-height: 0; }
 .speaker:hover { border-image-source: var(--btn-hot); }
