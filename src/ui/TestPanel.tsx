@@ -6,7 +6,7 @@ import { botAct } from '../game/bot';
 import { FIGHTS, REGIONS, SHOP_LIST, STEP } from '../game/defs';
 import { DAWN } from '../game/content/dawn';
 import { PAVE_ASPHALT, forLease, rentPerSec } from '../game/economy';
-import { MACHINE, MACHINES, pokerQ, serviced, startPlay, type MachineId } from '../game/room';
+import { MACHINE, MACHINES, pokerQ, startPlay, type MachineId } from '../game/room';
 import { triggerFlicker } from './lights';
 import { fightLabel, payFor, step } from '../game/sim';
 import { fmt } from './format';
@@ -74,7 +74,7 @@ function autoTick() {
   if (app.paused) return;
   let started = false;
   for (const m of MACHINES) {
-    if (!s.room.unlocked.includes(m.id) || serviced(s, m.id) > 0) continue;
+    if (!s.room.unlocked.includes(m.id)) continue;
     const t = (auto.clock[m.id] = (auto.clock[m.id] ?? 0) + TICK * app.speed);
     if (t < m.secs) continue;
     auto.clock[m.id] = 0;

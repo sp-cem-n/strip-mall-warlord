@@ -24,6 +24,7 @@ const ARCHIVE: Record<number, string> = { 4: 'v0.5' };
 function fillIn(s: GameState): GameState {
   s.room = { ...newRoom(), ...s.room };
   if (typeof s.room.shelf === 'number') s.room.shelf = [s.room.shelf, 10];
+  delete (s.room as { cool?: unknown }).cool; // machine servicing is gone
   const att = s.room.attracting as unknown;
   s.room.attracting = Array.isArray(att) ? att : att ? [att as Attracting] : [];
   s.consultants ??= [[], []];

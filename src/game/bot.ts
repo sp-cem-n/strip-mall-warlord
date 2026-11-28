@@ -4,7 +4,7 @@ import { advance, asphaltGain, bal, hearHimOut, strangerHere, buyPatrol, buySlot
 import { collectFind, fightRate } from './sim';
 import { LANDMARKS, buyLandmark, landmarkCost, landmarkOpen } from './sinks';
 import type { GameState } from './state';
-import { GRAPEVINE, QUIZ, spendSlips, serviced, MACHINE, PINBALL_TOP, SHUFFLE_TOP, buffOn, buyPerk, endPlay, perkPrice, pokerQ, postScore, postShuffle, shelfOf, startPlay, type MachineId } from './room';
+import { GRAPEVINE, QUIZ, spendSlips, MACHINE, PINBALL_TOP, SHUFFLE_TOP, buffOn, buyPerk, endPlay, perkPrice, pokerQ, postScore, postShuffle, shelfOf, startPlay, type MachineId } from './room';
 import { rand } from './rng';
 
 const PATROL_SAVE = 4; // the bot saves for a patrol that costs under this many training levels
@@ -17,8 +17,8 @@ function barAct(s: GameState, o: BotOpts) {
     let id: MachineId;
     // keep a Grapevine edge going: the inside word when three slips are on the bar, otherwise a tip
     if (!GRAPEVINE.some(([b]) => buffOn(s, b))) spendSlips(s, 'word') && spendSlips(s, 'tip');
-    if (s.room.unlocked.includes('poker') && !serviced(s, 'poker') && (s.room.slips ?? 0) < 3) id = 'poker';
-    else if (s.room.unlocked.includes('trivia') && !QUIZ.some(([b]) => buffOn(s, b)) && !serviced(s, 'trivia')) id = 'trivia';
+    if (s.room.unlocked.includes('poker') && (s.room.slips ?? 0) < 3) id = 'poker';
+    else if (s.room.unlocked.includes('trivia') && !QUIZ.some(([b]) => buffOn(s, b))) id = 'trivia';
     else {
       const open = BAR_MIX.filter(([m]) => s.room.unlocked.includes(m)).map(([m, w]) => [m, m === 'shuffle' && s.room.shuffle >= 5 ? 0.03 : w] as [MachineId, number]);
       let x = rand(s) * open.reduce((a, [, w]) => a + w, 0);

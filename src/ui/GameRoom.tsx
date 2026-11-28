@@ -9,7 +9,7 @@ import roomOr from '../art/room-or.png';
 import strangerPng from '../art/stranger.png';
 import { STRANGER } from '../game/content/copy';
 import { hearHimOut, strangerHere } from '../game/economy';
-import { GRAPEVINE, spendSlips, type Reward, ATTRACT_EVERY, QUIZ, BAR_HOUSE, BUFFS, HOUSE_SCORES, postShuffle, MACHINE, PERKS, attractOn, attractPrice, buffOn, buyAttract, buyPerk, canAfford, endPlay, ensurePusher, perk, perkInfo, perkPrice, postScore, serviced, shelfOf, slipText, startPlay, stopAttract, type BuffKind, type Cost, type MachineDef, type MachineId, type PerkId, type PrePerkId } from '../game/room';
+import { GRAPEVINE, spendSlips, type Reward, ATTRACT_EVERY, QUIZ, BAR_HOUSE, BUFFS, HOUSE_SCORES, postShuffle, MACHINE, PERKS, attractOn, attractPrice, buffOn, buyAttract, buyPerk, canAfford, endPlay, ensurePusher, perk, perkInfo, perkPrice, postScore, shelfOf, slipText, startPlay, stopAttract, type BuffKind, type Cost, type MachineDef, type MachineId, type PerkId, type PrePerkId } from '../game/room';
 import { CURRENCY_SHORT } from '../game/defs';
 import { fmt, fmtTime } from './format';
 import { idle, newGame, pen, type Game } from './machines';
@@ -239,10 +239,9 @@ function Machine({ m, last }: { m: MachineDef; last: string }) {
           if (now < ready.current) (p.rect(0, Math.floor(sc.h / 2) - 6, sc.w, 13, C.ink), p.center(autoQ.current !== null ? 'ATTRACT' : 'READY', Math.floor(sc.h / 2) - 2, C.sodiumLight));
           if (g.over) finish(g);
         } else {
-          const sv = serviced(app.s, m.id);
           const rs = result.current;
           if (rs?.slip && now < rs.until) drawSlip(p, { ...rs.slip, t: 1 - (rs.until - now) / 2800 });
-          else idle(p, m.id, now / 1000, sv > 0 ? `SERVICED ${fmtTime(sv)}` : rs && now < rs.until ? rs.text : '');
+          else idle(p, m.id, now / 1000, rs && now < rs.until ? rs.text : '');
         }
       }
       raf = requestAnimationFrame(loop);
@@ -352,7 +351,7 @@ function Machine({ m, last }: { m: MachineDef; last: string }) {
       </div>
       <aside class="og-side">
         <p>{m.blurb}</p>
-        <button class="og-play" disabled={busy || !canAfford(s, m.region, cost) || serviced(s, m.id) > 0} onClick={insert}>
+        <button class="og-play" disabled={busy || !canAfford(s, m.region, cost)} onClick={insert}>
           PLAY · {costText(cost)}
         </button>
         <p class="og-pays">{paysOf(m)}</p>

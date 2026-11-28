@@ -18,7 +18,6 @@ export interface RoomState {
   unlocked: MachineId[]; // survives paving
   attract: Partial<Record<MachineId, number>>; // Attract Mode level, 0-3
   clock: Partial<Record<MachineId, number>>; // seconds since the last Attract Mode game
-  cool: Partial<Record<MachineId, number>>; // "being serviced" until this totalTime
   perks: Partial<Record<PerkId, number>>;
   board: number; // pinball house scores beaten (0-5)
   best: number; // your best pinball score
@@ -35,7 +34,7 @@ export interface RoomState {
   won: Partial<Record<MachineId, string>>; // YOU WON slips Attract Mode left on a machine, until you open it
 }
 export interface Attracting { id: MachineId; q: number; left: number; held?: boolean }
-export const newRoom = (): RoomState => ({ unlocked: [], attract: {}, clock: {}, cool: {}, perks: {}, board: 0, best: 0, jackpot: 500, shelf: [10, 10], buffs: {}, plays: 0, shuffle: 0, shuffleBest: 0, attracting: [], won: {} });
+export const newRoom = (): RoomState => ({ unlocked: [], attract: {}, clock: {}, perks: {}, board: 0, best: 0, jackpot: 500, shelf: [10, 10], buffs: {}, plays: 0, shuffle: 0, shuffleBest: 0, attracting: [], won: {} });
 export const attractOn = (s: GameState, id: MachineId) => s.room.attracting.find((a) => a.id === id);
 const attractIn = (s: GameState, r: RegionId) => s.room.attracting.find((a) => MACHINE[a.id].region === r);
 export const stopAttract = (s: GameState, id: MachineId) => (s.room.attracting = s.room.attracting.filter((a) => a.id !== id));
@@ -81,7 +80,6 @@ export interface MachineDef {
   cost: (s: GameState) => Cost;
   secs: number; // a typical game, for the bot
   pay: (s: GameState, q: number) => Reward;
-  cool: number; // seconds out of service after a big win
 }
 
 // every machine needs its room leased first
@@ -92,7 +90,7 @@ const or = (f: (s: GameState) => boolean) => (s: GameState) => offRamp(s) && f(s
 const bypassRent = (s: GameState) => rent(s, 1);
 export const MACHINES: MachineDef[] = [
   {
-    id: 'pusher', region: 0, name: 'Coin Pusher', blurb: 'Three coins a game. The pile stays. Drop them when the chute is over the shelf; coins off the edge pay cash.', needs: 'Lease the Fun Zone', unlock: funZone, cost: rentCost(5), secs: 5, cool: 120,
+    id: 'pusher', region: 0, name: 'Coin Pusher', blurb: 'Three coins a game. The pile stays. Drop them when the chute is over the shelf; coins off the edge pay cash.', needs: 'Lease the Fun Zone', unlock: funZone, cost: rentCost(5), secs: 5,
     pay: (s, q) => {
       const cost = rent(s, 0) * 5;
       const pile = Math.min(1, (s.room.pusher?.coins.length ?? s.room.shelf[0] * 3) / 40);
@@ -104,11 +102,11 @@ export const MACHINES: MachineDef[] = [
     },
   },
   {
-    id: 'whac', region: 0, name: 'Whac-a-Shoplifter', blurb: 'Bonk shoplifters. Not customers.', needs: 'Capture Big-Box Plaza', unlock: fz((s) => cleared(s, 0, 1, REGIONS[0].lots[1].fights)), cost: rentCost(20), secs: 32, cool: 0,
+    id: 'whac', region: 0, name: 'Whac-a-Shoplifter', blurb: 'Bonk shoplifters. Not customers.', needs: 'Capture Big-Box Plaza', unlock: fz((s) => cleared(s, 0, 1, REGIONS[0].lots[1].fights)), cost: rentCost(20), secs: 32,
     pay: (_s, q) => ({ tickets: 2 * Math.round(30 * q), text: `${Math.round(30 * q)} bonks.` }),
   },
   {
-    id: 'skee', region: 0, name: 'Skee-Ball', blurb: 'Nine balls. Hold for power.', needs: 'Clear fight 6 at the Outlet Mall', unlock: fz((s) => cleared(s, 0, 2, 5)), cost: rentCost(15), secs: 25, cool: 60,
+    id: 'skee', region: 0, name: 'Skee-Ball', blurb: 'Nine balls. Hold for power.', needs: 'Clear fight 6 at the Outlet Mall', unlock: fz((s) => cleared(s, 0, 2, 5)), cost: rentCost(15), secs: 25,
     pay: (s, q) => {
       const mul = 1 + 0.2 * perk(s, 'mug');
       if (q >= 1) return { tickets: 140, big: true, text: '450 or better. The machine sings.' };
@@ -116,7 +114,7 @@ export const MACHINES: MachineDef[] = [
     },
   },
   {
-    id: 'claw', region: 0, name: 'Claw Machine', blurb: 'Move over a prize, then grab. Hover to read it. Off-center grabs slip on the way up.', needs: 'Capture the Outlet Mall', unlock: fz((s) => cleared(s, 0, 2, REGIONS[0].lots[2].fights)), cost: () => ({ cur: 'tickets', n: 50 }), secs: 10, cool: 60,
+    id: 'claw', region: 0, name: 'Claw Machine', blurb: 'Move over a prize, then grab. Hover to read it. Off-center grabs slip on the way up.', needs: 'Capture the Outlet Mall', unlock: fz((s) => cleared(s, 0, 2, REGIONS[0].lots[2].fights)), cost: () => ({ cur: 'tickets', n: 50 }), secs: 10,
     pay: (s, q) => {
       const pick = s.room.clawPick;
       s.room.clawPick = undefined;
@@ -128,11 +126,11 @@ export const MACHINES: MachineDef[] = [
     },
   },
   {
-    id: 'pinball', region: 0, name: 'Night Shift', blurb: 'Pinball. Left half, right half.', needs: 'Capture Sunrise Office Park', unlock: fz((s) => cleared(s, 0, 3, REGIONS[0].lots[3].fights)), cost: rentCost(20), secs: 70, cool: 0,
+    id: 'pinball', region: 0, name: 'Night Shift', blurb: 'Pinball. Left half, right half.', needs: 'Capture Sunrise Office Park', unlock: fz((s) => cleared(s, 0, 3, REGIONS[0].lots[3].fights)), cost: rentCost(20), secs: 70,
     pay: (_s, q) => ({ tickets: Math.round(120 * q), big: q >= 0.9, text: `${Math.round(PINBALL_TOP * q).toLocaleString('en-US')} points.` }),
   },
   {
-    id: 'cyclone', region: 0, name: 'Cyclone', blurb: 'Stop it on the jackpot.', needs: 'Clear fight 9 at Pinewood Commons', unlock: fz((s) => cleared(s, 0, 5, 8)), cost: rentCost(15), secs: 6, cool: 600,
+    id: 'cyclone', region: 0, name: 'Cyclone', blurb: 'Stop it on the jackpot.', needs: 'Clear fight 9 at Pinewood Commons', unlock: fz((s) => cleared(s, 0, 5, 8)), cost: rentCost(15), secs: 6,
     pay: (s, q) => {
       if (q >= 1) return { tickets: s.room.jackpot, big: true, text: `JACKPOT. ${s.room.jackpot} tickets.` };
       return { tickets: q >= 0.5 ? 50 : 2 + Math.floor(rand(s) * 9), text: q >= 0.5 ? 'One light off.' : 'Missed.' };
@@ -140,7 +138,7 @@ export const MACHINES: MachineDef[] = [
   },
   // ---- The Off-Ramp, on the Bypass ----
   {
-    id: 'darts', region: 1, name: 'Darts', blurb: 'Three darts. Click when it drifts over the bull.', needs: DAWN.needsOffRamp, unlock: offRamp, cost: rentCost(15, 1), secs: 8, cool: 60,
+    id: 'darts', region: 1, name: 'Darts', blurb: 'Three darts. Click when it drifts over the bull.', needs: DAWN.needsOffRamp, unlock: offRamp, cost: rentCost(15, 1), secs: 8,
     pay: (s, q) => {
       const pot = s.room.shelf[1] / 10;
       if (q >= 1 && pot > 0.5) return { cash: bypassRent(s) * 120, big: true, text: 'Three in the bull. The bar goes quiet.' };
@@ -148,11 +146,11 @@ export const MACHINES: MachineDef[] = [
     },
   },
   {
-    id: 'tabs', region: 1, name: 'Pull-Tabs', blurb: 'Three tickets from the box. Pull every tab; three alike pays.', needs: DAWN.needsOffRamp, unlock: offRamp, cost: rentCost(6, 1), secs: 8, cool: 0,
+    id: 'tabs', region: 1, name: 'Pull-Tabs', blurb: 'Three tickets from the box. Pull every tab; three alike pays.', needs: DAWN.needsOffRamp, unlock: offRamp, cost: rentCost(6, 1), secs: 8,
     pay: (s, q) => (q >= 1 ? { cash: bypassRent(s) * 60, big: true, text: 'Three sevens. The bartender checks it twice.' } : q > 0 ? { equity: winPay(s, 1) * 2 * q, text: 'A winner.' } : { text: 'Blanks. Into the bucket.' }),
   },
   {
-    id: 'pool', region: 1, name: 'Pool', blurb: 'Drag back from the cue ball. Six shots.', needs: DAWN.needsExit14, unlock: or((s) => cleared(s, 1, 0, REGIONS[1].lots[0].fights)), cost: rentCost(20, 1), secs: 45, cool: 180,
+    id: 'pool', region: 1, name: 'Pool', blurb: 'Drag back from the cue ball. Six shots.', needs: DAWN.needsExit14, unlock: or((s) => cleared(s, 1, 0, REGIONS[1].lots[0].fights)), cost: rentCost(20, 1), secs: 45,
     pay: (s, q) => {
       const balls = Math.round(q * 6);
       if (q >= 1) return { equity: winPay(s, 1) * 10 + 5 * (FIGHTS[1][Math.min(s.crews[1].frontier, FIGHTS[1].length - 1)].zone + 1), big: true, text: 'Ran the rack.' };
@@ -160,7 +158,7 @@ export const MACHINES: MachineDef[] = [
     },
   },
   {
-    id: 'poker', region: 1, name: 'Video Poker', blurb: 'Jacks or Better. Click to hold, then draw. Pays in rumor slips.', needs: 'Clear fight 6 at the Corporate Campus', unlock: or((s) => cleared(s, 1, 2, 5)), cost: rentCost(10, 1), secs: 10, cool: 600,
+    id: 'poker', region: 1, name: 'Video Poker', blurb: 'Jacks or Better. Click to hold, then draw. Pays in rumor slips.', needs: 'Clear fight 6 at the Corporate Campus', unlock: or((s) => cleared(s, 1, 2, 5)), cost: rentCost(10, 1), secs: 10,
     pay: (_s, q) => {
       const tier = Math.round(q * 4);
       if (!tier) return { text: 'Nothing.' };
@@ -169,24 +167,24 @@ export const MACHINES: MachineDef[] = [
     },
   },
   {
-    id: 'foos', region: 1, name: 'Foosball', blurb: 'First to five. Move (or A/D) to line up a man; click or Space to shoot.', needs: 'Capture County Center Drive', unlock: or((s) => cleared(s, 1, 3, REGIONS[1].lots[3].fights)), cost: rentCost(20, 1), secs: 60, cool: 0,
+    id: 'foos', region: 1, name: 'Foosball', blurb: 'First to five. Move (or A/D) to line up a man; click or Space to shoot.', needs: 'Capture County Center Drive', unlock: or((s) => cleared(s, 1, 3, REGIONS[1].lots[3].fights)), cost: rentCost(20, 1), secs: 60,
     pay: (s, q) => ({ equity: winPay(s, 1) * 8 * q, big: q >= 1, text: q >= 1 ? 'Five-nothing. They want a rematch.' : `${Math.round(q * 5)} goals.` }),
   },
   {
-    id: 'shuffle', region: 1, name: 'Shuffleboard', blurb: 'Six pucks against the house. Aim, hold for power, knock his off. The far end is worth more.', needs: 'Capture Town Center, Phase II', unlock: or((s) => cleared(s, 1, 5, REGIONS[1].lots[5].fights)), cost: rentCost(15, 1), secs: 30, cool: 0,
+    id: 'shuffle', region: 1, name: 'Shuffleboard', blurb: 'Six pucks against the house. Aim, hold for power, knock his off. The far end is worth more.', needs: 'Capture Town Center, Phase II', unlock: or((s) => cleared(s, 1, 5, REGIONS[1].lots[5].fights)), cost: rentCost(15, 1), secs: 30,
     pay: (s, q) => ({ equity: winPay(s, 1) * 2 * q, text: `${Math.round(q * SHUFFLE_TOP)} points.` }),
   },
   {
-    id: 'blackjack', region: 1, name: 'Blackjack', blurb: 'The bartender deals. Hit, stand, double down or split; the dealer stands on 17. H S D P: Hit / Stand / Double / Split.', needs: 'Clear fight 4 on Frontage Road', unlock: or((s) => cleared(s, 1, 1, 3)), cost: rentCost(20, 1), secs: 15, cool: 0,
+    id: 'blackjack', region: 1, name: 'Blackjack', blurb: 'The bartender deals. Hit, stand, double down or split; the dealer stands on 17. H S D P: Hit / Stand / Double / Split.', needs: 'Clear fight 4 on Frontage Road', unlock: or((s) => cleared(s, 1, 1, 3)), cost: rentCost(20, 1), secs: 15,
     // q is hands won over two (a double or a split can win two); exactly BJ_Q is a natural, the cash jackpot
     pay: (s, q) => (q === BJ_Q ? { cash: bypassRent(s) * 90, big: true, text: 'Blackjack. Paid in cash.' } : q > 0 ? { equity: winPay(s, 1) * 3 * q * 2, big: q >= 1, text: q >= 1 ? 'Doubled and won.' : 'Beat the house.' } : { text: 'The house wins.' }),
   },
   {
-    id: 'fairway', region: 1, name: 'Fairway 9', blurb: 'Bar golf, a short nine, par 36. Aim, pull the trackball back to load the swing, roll it forward to hit. Water: +1.', needs: 'Clear fight 4 at Fairway Pointe', unlock: or((s) => cleared(s, 1, 4, 3)), cost: rentCost(20, 1), secs: 60, cool: 0,
+    id: 'fairway', region: 1, name: 'Fairway 9', blurb: 'Bar golf, a short nine, par 36. Aim, pull the trackball back to load the swing, roll it forward to hit. Water: +1.', needs: 'Clear fight 4 at Fairway Pointe', unlock: or((s) => cleared(s, 1, 4, 3)), cost: rentCost(20, 1), secs: 60,
     pay: (s, q) => ({ equity: winPay(s, 1) * 7 * q, big: q >= 1, text: q >= 1 ? 'Under par. The regulars want to see the card.' : q > 0.5 ? 'A decent card.' : 'Lost a few balls.' }),
   },
   {
-    id: 'trivia', region: 1, name: 'Bar Trivia', blurb: 'Five questions. Faster is more points.', needs: 'Capture Crossroads 16', unlock: or((s) => cleared(s, 1, 7, REGIONS[1].lots[7].fights)), cost: rentCost(10, 1), secs: 50, cool: 600,
+    id: 'trivia', region: 1, name: 'Bar Trivia', blurb: 'Five questions. Faster is more points.', needs: 'Capture Crossroads 16', unlock: or((s) => cleared(s, 1, 7, REGIONS[1].lots[7].fights)), cost: rentCost(10, 1), secs: 50,
     pay: (_s, q) => {
       const right = Math.round(q * 5);
       if (right >= 5) return { buff: 'genius', big: true, text: `Five for five: ${BUFFS.genius.does} for 10 min.` };
@@ -268,13 +266,11 @@ function pay(s: GameState, r: RegionId, c: Cost): string | null {
   return spend(s, r, c.cur, c.n);
 }
 export const canAfford = (s: GameState, r: RegionId, c: Cost) => (c.cur === 'tickets' ? s.tickets : bal(s, r, c.cur)) >= c.n;
-export const serviced = (s: GameState, id: MachineId) => Math.max(0, (s.room.cool[id] ?? 0) - s.totalTime);
 
 // Puts the quarter in. Returns why not, or null.
 export function startPlay(s: GameState, id: MachineId): string | null {
   const m = MACHINE[id];
   if (!s.room.unlocked.includes(id)) return m.needs;
-  if (serviced(s, id) > 0) return 'Being serviced';
   return pay(s, m.region, m.cost(s));
 }
 
@@ -294,7 +290,6 @@ export function endPlay(s: GameState, id: MachineId, q: number, quiet = false, h
   if (r === 1 && heard && rand(s) < 0.12 + 0.3 * q) ((s.room.slips = (s.room.slips ?? 0) + 1), (rw.slip = true), (rw.text += DAWN.grapevine.drop));
   if (id === 'pusher' || id === 'darts') s.room.shelf[id === 'pusher' ? 0 : 1] = Math.max(0, s.room.shelf[id === 'pusher' ? 0 : 1] - 1);
   if (id === 'cyclone') s.room.jackpot = q >= 1 ? 500 : s.room.jackpot + 5;
-  if (rw.big && m.cool) s.room.cool[id] = s.totalTime + m.cool;
   s.room.plays++;
   if (!quiet && rw.big) log(s, r, `${m.name}: ${rw.text}`, 'win');
   return rw;
