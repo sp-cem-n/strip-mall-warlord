@@ -2,7 +2,7 @@
 import { DAWN } from '../game/content/dawn';
 import { useEffect, useState } from 'preact/hooks';
 import { app, ask, toast } from '../app';
-import { ASPHALT_BONUS, FIGHTS, REGIONS } from '../game/defs';
+import { ASPHALT_BONUS, EARLY_PAVE, FIGHTS, REGIONS } from '../game/defs';
 import { asphaltGain, leased, pave } from '../game/economy';
 import { fightLabel } from '../game/sim';
 import { exportCode, importCode, old, saveGame } from '../game/save';
@@ -256,6 +256,34 @@ export function TipCard() {
           {l}
         </div>
       ))}
+    </div>
+  );
+}
+
+// An early repave, from the plate under the scoreboard: the dawn card's offer, for the ground covered so far.
+export function PaveAsk() {
+  const s = app.s;
+  if (!app.paveAsk || app.screen !== 'game') return null;
+  const close = () => ((app.paveAsk = false), app.refresh());
+  const gain = asphaltGain(s);
+  return (
+    <div class="modal-bg">
+      <div class="panel-brick ask">
+        <h2>Pave Route 9 now?</h2>
+        <p>
+          +{gain} asphalt is +{Math.round(gain * ASPHALT_BONUS * 100)}% Route 9 rent, stats and Goodwill, forever.
+        </p>
+        <p class="dim">Paving early pays {Math.round(EARLY_PAVE * 100)}% of the ground covered since your last paving, and the rest is gone for good. Paving at dawn pays it all.</p>
+        <p class="dim">Route 9 starts over: shops, lots and Goodwill. Tickets and the arcade carry over when you repave.</p>
+        <div class="ask-buttons">
+          <button class="btn" onClick={close}>
+            Not yet
+          </button>
+          <button class="btn hot" disabled={!gain} onClick={() => (pave(s), (s.crews[0].closed = true), saveGame(s), close())}>
+            Pave Route 9 (+{gain})
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

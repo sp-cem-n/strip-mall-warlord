@@ -146,8 +146,8 @@ export function Pylon({ room = false }: { room?: boolean }) {
           </div>
           <div class="legs">
             <i />
-            {r === 0 && !room && regionDone(s, 0) && (
-              <button class="pave-plate" onClick={() => ((s.ending = 1), (app.tip = null), app.refresh())} {...tip('Pave Route 9', `+${asphaltGain(s)} asphalt: +${Math.round(asphaltGain(s) * ASPHALT_BONUS * 100)}% Route 9 rent, stats and Goodwill, forever.`, 'Tickets and the arcade carry over.')}>
+            {r === 0 && !room && asphaltGain(s) > 0 && (
+              <button class="pave-plate" onClick={() => (regionDone(s, 0) ? (s.ending = 1) : (app.paveAsk = true), (app.tip = null), app.refresh())} {...tip('Pave Route 9', `+${asphaltGain(s)} asphalt: +${Math.round(asphaltGain(s) * ASPHALT_BONUS * 100)}% Route 9 rent, stats and Goodwill, forever.`, 'Tickets and the arcade carry over.')}>
                 Pave Route 9 (+{asphaltGain(s)})
               </button>
             )}
