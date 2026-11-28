@@ -79,7 +79,7 @@ export interface MachineDef {
   unlock: (s: GameState) => boolean;
   cost: (s: GameState) => Cost;
   secs: number; // a typical game, for the bot
-  pay: (s: GameState, q: number) => Reward;
+  pay: (s: GameState, q: number, score?: number) => Reward; // score: what a game you played put on the board (Attract and the bot don't have one)
 }
 
 // every machine needs its room leased first
@@ -90,7 +90,7 @@ const or = (f: (s: GameState) => boolean) => (s: GameState) => offRamp(s) && f(s
 const bypassRent = (s: GameState) => rent(s, 1);
 export const MACHINES: MachineDef[] = [
   {
-    id: 'pusher', region: 0, name: 'Coin Pusher', blurb: 'Five coins a game. Move to aim, click (or Space) to drop. Land them in front of the pusher, away from the gutters; the pile stays and coins off the front pay.', needs: 'Lease the Fun Zone', unlock: funZone, cost: rentCost(5), secs: 5,
+    id: 'pusher', region: 0, name: 'Coin Pusher', blurb: 'Five coins a game. Move to aim, click (or Space) to drop. Land them in front of the pusher, away from the gutters; drop one under the BONUS window for a shower. The pile stays and coins off the front pay.', needs: 'Lease the Fun Zone', unlock: funZone, cost: rentCost(5), secs: 5,
     pay: (s, q) => {
       const cost = rent(s, 0) * 5;
       const pile = Math.min(1, (s.room.pusher?.coins.length ?? s.room.shelf[0] * 3) / 40);
@@ -189,11 +189,13 @@ export const MACHINES: MachineDef[] = [
   },
   {
     id: 'trivia', region: 1, name: 'Bar Trivia', blurb: 'Five questions. Faster is more points.', needs: 'Capture Crossroads 16', unlock: or((s) => cleared(s, 1, 7, REGIONS[1].lots[7].fights)), cost: rentCost(10, 1), secs: 50,
-    pay: (_s, q) => {
+    // the buffs for three and five right; the points (faster answers score more, up to 5,000) pay Equity on top
+    pay: (s, q, score) => {
       const right = Math.round(q * 5);
-      if (right >= 5) return { buff: 'genius', big: true, text: `Five for five: ${BUFFS.genius.does} for 10 min.` };
-      if (right >= 3) return { buff: 'quiz', text: `${right} right: ${BUFFS.quiz.does} for 10 min.` };
-      return { text: `${right} right. The regulars are not impressed.` };
+      const equity = score ? winPay(s, 1) * 4 * Math.min(1, score / 5000) : undefined;
+      if (right >= 5) return { buff: 'genius', equity, big: true, text: `Five for five: ${BUFFS.genius.does} for 10 min.` };
+      if (right >= 3) return { buff: 'quiz', equity, text: `${right} right: ${BUFFS.quiz.does} for 10 min.` };
+      return { equity, text: `${right} right. The regulars are not impressed.` };
     },
   },
 ];
@@ -279,11 +281,11 @@ export function startPlay(s: GameState, id: MachineId): string | null {
 }
 
 // The game is over: pay out for quality q (0..1).
-export function endPlay(s: GameState, id: MachineId, q: number, quiet = false, heard = !quiet): Reward {
+export function endPlay(s: GameState, id: MachineId, q: number, quiet = false, heard = !quiet, score?: number): Reward {
   const m = MACHINE[id];
   const r = m.region;
   q = Math.max(0, Math.min(1, q));
-  const rw = m.pay(s, q);
+  const rw = m.pay(s, q, score);
   if (rw.cash) earn(s, r, 'cash', rw.cash, !quiet);
   if (rw.goodwill) earn(s, r, 'goodwill', rw.goodwill, !quiet);
   if (rw.equity) earn(s, r, 'equity', rw.equity, !quiet);

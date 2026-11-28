@@ -303,7 +303,7 @@ function Machine({ m, last }: { m: MachineDef; last: string }) {
     }
     if (m.id === 'pinball' && g.score !== undefined && postScore(app.s, g.score)) text += ' NEW HIGH';
     if (m.id === 'shuffle' && g.score !== undefined && postShuffle(app.s, g.score)) text += ' NEW HIGH';
-    const rw = ours ? endPlay(app.s, m.id, g.q, watched !== null, watched === null) : ({ text: '' } as Reward);
+    const rw = ours ? endPlay(app.s, m.id, g.q, watched !== null, watched === null, watched === null ? g.score : undefined) : ({ text: '' } as Reward);
     if (watched !== null && ours) lastRun.current = slipText(rw) || 'NOTHING';
     if (rw.slip) toast(DAWN.grapevine.toast);
     const got = [rw.slips && `+${rw.slips} SLIP${rw.slips > 1 ? 'S' : ''}`, rw.cash && `+$${fmt(rw.cash)}`, rw.goodwill && `+${fmt(rw.goodwill)} GW`, rw.tickets && `+${fmt(rw.tickets)} TICKETS`, rw.equity && `+${fmt(rw.equity)} EQ`].filter(Boolean).join(' ');
