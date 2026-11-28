@@ -154,7 +154,7 @@ Build the sounds with each minigame rework, then do one final listen-through bef
 
 **Night Shift (pinball).** Has to be fun on its own, with audio, or it is not done. A time-clock playfield: ramps, standups, lanes, a punch-clock mode, multiball. Flippers on A/D, arrows, and tap. House scores stay the Goodwill board. Sounds: see §2. Look: a real pinball body with a backglass, never a joystick cabinet.
 
-**Cyclone.** Stop the light on the jackpot. Timing, not a hidden roll. Near-misses pay small; the jackpot is rare and then the machine is serviced. Sounds: the tick around the circle, a miss, a jackpot bell. Look: a carnival light box with a big button.
+**Cyclone.** Stop the light on the jackpot. Timing, not a hidden roll. Near-misses pay small; the jackpot is rare. Sounds: the tick around the circle, a miss, a jackpot bell. Look: a carnival light box with a big button.
 
 **Darts.** Three darts, a drifting board, click when you mean it. Three in the bull is the bar-goes-quiet win and needs the pot on the shelf. Sounds: a hit, a wire, a wall. Look: a cork board and a throw line, not a cabinet.
 
@@ -588,7 +588,7 @@ Read from the code on `v09` (same `src` as `main`), plus a probe run (seed 1991,
 
 ### Nov 28 build checklist
 - [x] A. Repave after lot 1: plate under the scoreboard when the pay is above 0; early confirm; high-water mark `s.paved`. Early repaves pay EARLY_PAVE = 40% of new ground (1 a fight, 10 a lot) and forfeit the rest: at 100% the bot's repave-at-every-lot loop reached dawn about 2h sooner (check-in) and finished with more asphalt at 20h and 40h. At 40% full runs win (20h: 288–432 vs 73–217 check-in, 1008 vs 937 skilled; 40h: 1584–1728 vs 1369–1513, 3024 vs 2953). After dawn every full clear pays 144 and early repaves pay 0. Old saves with paves > 0 count as dawned. `bun scripts/balance.ts --early` is the cheese bot.
-- [ ] B. Servicing scrapped
+- [x] B. Servicing scrapped: no machine closes after a big win (code, the SERVICED screen, the save field). Guard still passes; skilled Route 9 moved 8.7h -> 7.3h (target 7–12h) since its bot now plays Trivia and Poker whenever it likes.
 - [ ] C. Start/result screens only on long or high-score games
 - [ ] D. Coin pusher rework
 - [ ] E. Night Shift full table
