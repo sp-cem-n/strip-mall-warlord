@@ -2,8 +2,8 @@
 // Like every cabinet they only report q (0..1); room.ts pays. In-game money only.
 import { C } from '../art/palette';
 import { BJ_Q } from '../game/room';
-import { backBar } from './barscene';
-import { circle, type Game, type Pen } from './machines';
+import { backBar, oval, zoom } from './barscene';
+import { type Game, type Pen } from './machines';
 
 // a suit pip, 5 rows: diamond, heart, club, spade
 export function pip(p: Pen, suit: number, cx: number, cy: number, c: number) {
@@ -293,7 +293,8 @@ export function fairway(): Game {
     shot = { from: h.yards - togo, to: togo - carry, lat0: lat, lat1: lat + spray + h.dogleg * (carry / h.yards) };
     flight = 0;
   };
-  const yAt = (r: number) => 22 + 48 * 40 / (40 + r); // screen y for r yards ahead
+  const H0 = 46, D = 112; // the horizon line and the drop to your feet, in screen pixels
+  const yAt = (r: number) => H0 + (D * 40) / (40 + r); // screen y for r yards ahead
   const kAt = (r: number) => 40 / (40 + r);
   const g: Game = {
     over: false, q: 0,
@@ -307,49 +308,53 @@ export function fairway(): Game {
     },
     draw(p, t) {
       const h = H();
-      p.rect(0, 0, p.w, p.h, C.navy).rect(0, 14, p.w, 6, C.plum);
-      for (let x = 0; x < p.w; x += 4) p.rect(x, 17 - ((x * 7) % 5), 4, 6, C.forest); // tree line
-      p.rect(0, 22, p.w, p.h - 22, C.forest);
-      // the fairway, from the ball to the green
-      for (let y = 22; y < p.h; y++) {
-        const r = 40 * 48 / (y - 22 || 0.5) - 40;
+      // sky, hills, the tree line; then the hole laid out from the ball to the green
+      for (let y = 0; y < H0; y++) p.rect(0, y, p.w, 1, y < 16 ? C.navy : y < 30 ? C.blue : C.teal);
+      for (let x = 0; x < p.w; x += 2) p.rect(x, H0 - 10 - Math.round(4 * Math.sin(x / 23) + 3 * Math.sin(x / 9)), 2, 14, C.forest);
+      for (let x = 0; x < p.w; x += 5) p.rect(x, H0 - 6 - ((x * 7) % 5), 4, 6, C.ink);
+      p.rect(0, H0, p.w, p.h - H0, C.forest);
+      for (let y = H0; y < p.h; y++) {
+        const r = (40 * D) / (y - H0 || 0.5) - 40;
         const k = kAt(r);
-        const cx = 39 - lat * k * 0.9 + (h.dogleg * Math.min(r, togo)) / togo * k * 0.6;
-        const w = 30 * k;
-        if (r < togo + 10) p.rect(Math.round(cx - w), y, Math.round(w * 2), 1, y % 3 ? C.green : C.forest);
+        const cx = 140 - lat * k * 3.2 + ((h.dogleg * Math.min(r, togo)) / togo) * k * 2.2;
+        const w = 104 * k;
+        if (r < togo + 10) p.rect(Math.round(cx - w), y, Math.round(w * 2), 1, Math.floor(r / 12) % 2 ? C.green : C.mint);
         if (h.water) {
           const along = h.yards - togo + r;
-          if (along > h.water[0] && along < h.water[1]) p.rect(Math.round(cx - w * 1.4), y, Math.round(w * 2.8), 1, C.blue);
+          if (along > h.water[0] && along < h.water[1]) p.rect(Math.round(cx - w * 1.4), y, Math.round(w * 2.8), 1, y % 3 ? C.blue : C.teal);
         }
         if (h.bunker && Math.abs(h.yards - togo + r - h.bunker) < 12) p.rect(Math.round(cx + w * 0.3), y, Math.round(w * 0.6), 1, C.tan);
       }
       const gy = Math.round(yAt(togo)), gk = kAt(togo);
-      const gx = Math.round(39 - lat * gk * 0.9 + h.dogleg * gk * 0.6);
-      circle(p, gx, gy, Math.max(1, Math.round(9 * gk)), C.mint);
-      p.rect(gx, gy - 7, 1, 7, C.paper).rect(gx + 1, gy - 7, 3, 2, C.red);
-      // the golfer from behind, and the ball in the air
+      const gx = Math.round(140 - lat * gk * 3.2 + h.dogleg * gk * 2.2);
+      oval(p, gx, gy, Math.max(3, Math.round(32 * gk)), Math.max(1, Math.round(10 * gk)), C.mint);
+      p.rect(gx, gy - 16, 1, 16, C.paper).rect(gx + 1, gy - 16, 6, 4, C.red);
+      // the ball in the air, and the golfer from behind
       if (flight >= 0) {
         const f = flight / 1.1;
         const r = (shot.from === h.yards - togo ? togo - shot.to : 0) * f;
-        const y = yAt(r) - Math.sin(f * Math.PI) * 18;
-        p.rect(Math.round(39 + (shot.lat1 - shot.lat0) * kAt(r) * f * 0.9), Math.round(y), 1, 1, C.paper);
-      } else p.rect(39, 66, 1, 1, C.paper);
-      p.rect(36, 60, 4, 8, C.paper).rect(37, 57, 3, 3, C.skin).rect(36, 56, 4, 1, C.red);
-      p.rect(40 - (hold >= 0 ? 4 : 0), 58, 1, 6, C.stone); // the club, back when you pull
-      if (flight < 0 && end < 0 && pause <= 0) for (let k = 0; k < 4; k++) p.rect(Math.round(39 + aim * 12 * (k + 1) / 4), 52 - k * 6, 1, 2, C.sodiumLight);
-      // HUD and the power meter (the red notch is the sweet spot)
+        const y = yAt(r) - Math.sin(f * Math.PI) * 60;
+        p.rect(Math.round(140 + (shot.lat1 - shot.lat0) * kAt(r) * f * 3.2), Math.round(y), 2, 2, C.paper);
+      } else p.rect(140, 160, 3, 3, C.paper);
+      const gz = zoom(p, 140 - 3 * 12, 136, 3);
+      gz.rect(1, 3, 6, 10, C.paper).rect(1, 9, 6, 4, C.navy).rect(2, 0, 4, 3, C.skin).rect(1, 0, 6, 1, C.red);
+      gz.rect(7 - (hold >= 0 ? 6 : 0), 4, 1, 9, C.stone); // the club, back when you pull
+      if (flight < 0 && end < 0 && pause <= 0) for (let k = 0; k < 5; k++) p.rect(Math.round(141 + aim * 40 * (k + 1) / 5), 150 - k * 14, 2, 4, C.sodiumLight);
+      // HUD, and the power meter (the red notch is the sweet spot)
       p.rect(0, 0, p.w, 13, C.ink);
-      p.text(`H${Math.min(9, hole + 1)} P${h.par} ${Math.round(togo)}Y`, 2, 1, C.paper);
-      p.text(`${total > 0 ? '+' : ''}${total || 'E'} W${wind() > 0 ? 'R' : wind() < 0 ? 'L' : ''}${Math.abs(wind())}`, 2, 7, C.mint);
+      p.text(`HOLE ${Math.min(9, hole + 1)}  PAR ${h.par}  ${Math.round(togo)} YDS`, 4, 4, C.paper);
+      p.text(`${total > 0 ? '+' : ''}${total || 'E'}   WIND ${wind() > 0 ? 'R' : wind() < 0 ? 'L' : ''}${Math.abs(wind())}`, 180, 4, C.mint);
       const m = hold >= 0 ? tri(hold, 1.6) : 0;
-      p.rect(p.w - 6, 24, 5, 42, C.ink).rect(p.w - 5, 65 - Math.round(m * 40), 3, Math.round(m * 40), C.sodium);
-      p.rect(p.w - 7, 65 - Math.round(SWEET * 40), 7, 1, C.red);
-      p.text(hold >= 0 ? 'ROLL' : 'BACK', 2, p.h - 7, C.stone);
-      if (end >= 0) (p.rect(0, 30, p.w, 11, C.ink), p.center(g.label ?? '', 33, C.sodiumLight));
-      else if (msg) (p.rect(0, 30, p.w, 9, C.ink), p.center(msg, 32, Math.floor(t * 4) % 2 ? C.sodiumLight : C.paper));
+      p.rect(p.w - 18, 80, 12, 84, C.ink).rect(p.w - 16, 162 - Math.round(m * 80), 8, Math.round(m * 80), C.sodium);
+      p.rect(p.w - 20, 162 - Math.round(SWEET * 80), 16, 2, C.red);
+      p.text(hold >= 0 ? 'ROLL' : 'BACK', p.w - 20, 168, C.stone);
+      // the cabinet's bezel
+      p.rect(0, 13, 3, p.h - 13, C.ink).rect(p.w - 3, 13, 3, p.h - 13, C.ink);
+      if (end >= 0) (p.rect(50, 72, 180, 18, C.ink), p.center(g.label ?? '', 76, C.sodiumLight, 2));
+      else if (msg) (p.rect(50, 72, 180, 18, C.ink), p.center(msg, 76, Math.floor(t * 4) % 2 ? C.sodiumLight : C.paper, 2));
     },
     move(x) {
-      if (hold < 0 && flight < 0) aim = clamp((x - 39) / 30, -1, 1);
+      if (hold < 0 && flight < 0) aim = clamp((x - 140) / 100, -1, 1);
     },
     down(x, y) {
       if (end >= 0 || pause > 0 || flight >= 0) return;

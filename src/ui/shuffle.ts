@@ -1,4 +1,4 @@
-// Shuffleboard, 2.5D: a long table seen down the lane. Pucks slide, slow, and knock each other.
+// Shuffleboard, 2.5D at 280x176: a long table seen down the lane to the bar's back wall. Pucks slide, slow, and knock each other.
 // You throw blue; the house player throws red every third puck and goes after your best one.
 // Only your pucks score. Aim with the mouse, A/D or the arrows; hold and release (or Space) for power.
 import { C } from '../art/palette';
@@ -60,34 +60,39 @@ export const powFor = (y: number) => clamp((NEAR - y) / (NEAR + 6), 0, 1);
 
 // the table, in perspective: far edge narrow at the top, your end wide at the bottom
 function view(p: Pen) {
-  const top = 6, bot = p.h - 4;
+  const top = 40, bot = p.h - 6, cx = p.w / 2;
   const at = (y: number) => {
     const t = clamp((y + 6) / (NEAR + 10), 0, 1);
     const e = t * t * 0.45 + t * 0.55; // the far end bunches up
-    const w = 22 + 44 * t;
-    return { sy: top + (bot - top) * e, w, x0: 39 - w / 2, s: w / LANE };
+    const w = 44 + 150 * t;
+    return { sy: top + (bot - top) * e, w, x0: cx - w / 2, s: w / LANE };
   };
   return at;
 }
 function table(p: Pen) {
   const at = view(p);
+  // the bar's back wall at the far end: paneling, a beer sign, the hanging scoreboard
   p.rect(0, 0, p.w, p.h, C.umber);
-  for (let y = 0; y < p.h; y += 3) p.rect(0, y, p.w, 1, C.brick);
+  for (let x = 0; x < p.w; x += 12) p.rect(x, 0, 1, 44, C.ink);
+  p.rect(0, 44, p.w, p.h - 44, C.ink);
+  for (let y = 46; y < p.h; y += 2) for (let x = (y % 4) * 2; x < p.w; x += 8) p.rect(x, y, 1, 1, C.night);
+  p.rect(20, 10, 40, 16, C.ink).rect(22, 12, 36, 12, C.night);
+  p.text('LAGER', 30, 15, C.neon);
   for (let ty = -6; ty <= NEAR + 4; ty += 0.5) {
-    const a = at(ty);
-    const y = Math.round(a.sy);
-    p.rect(Math.round(a.x0) - 2, y, Math.round(a.w) + 4, 2, C.ink); // gutter
+    const a = at(ty), y = Math.round(a.sy), rail = 4 + a.s * 2;
+    p.rect(Math.round(a.x0 - rail - 2), y, Math.round(a.w + rail * 2 + 4), 2, C.tan); // the wood rail
+    p.rect(Math.round(a.x0) - 3, y, Math.round(a.w) + 6, 2, C.ink); // gutter
     p.rect(Math.round(a.x0), y, Math.round(a.w), 2, ty < 0 ? C.umber : C.bone);
   }
   for (let ty = 2; ty < NEAR; ty += 5) for (let k = 0; k < 6; k++) {
     const a = at(ty + (k % 2) * 2.5);
-    p.rect(Math.round(a.x0 + ((k * 7 + ty * 3) % 40) * a.s), Math.round(a.sy), 1, 1, C.paper); // the sand
+    p.rect(Math.round(a.x0 + ((k * 7 + ty * 3) % 40) * a.s), Math.round(a.sy), 1, 1, C.stone); // the sand
   }
   for (const [, b, v] of ZONES) {
     const a = at(b);
     p.rect(Math.round(a.x0), Math.round(a.sy), Math.round(a.w), 1, C.red);
     const m = at(b - 6);
-    p.text(String(v), Math.round(a.x0 + a.w) + 2, Math.round(m.sy) - 2, v === 4 ? C.red : C.sodiumLight);
+    p.text(String(v), Math.round(a.x0 + a.w / 2) - 2, Math.round(m.sy) - 2, v === 4 ? C.red : C.brick, v === 1 ? 2 : 1);
   }
   const f = at(NEAR - 12);
   p.rect(Math.round(f.x0), Math.round(f.sy), Math.round(f.w), 1, C.blue); // foul line
@@ -153,22 +158,24 @@ export function shuffleV2(house = 'MO'): Game {
       if (yourTurn) {
         drawPuck(p, { x: aim, y: NEAR, vx: 0, vy: 0, red: false, live: true });
         const a = view(p)(NEAR - 6);
-        p.rect(Math.round(a.x0 + aim * a.s), Math.round(a.sy) - 6, 1, 5, C.ink);
+        p.rect(Math.round(a.x0 + aim * a.s), Math.round(a.sy) - 14, 1, 10, C.ink);
         // the power meter, the same one the skee lane has
         const m = hold >= 0 ? tri(hold, 1.8) : 0;
-        p.rect(p.w - 6, p.h - 46, 5, 42, C.ink);
-        for (let i = 0; i < 10; i++) p.rect(p.w - 5, p.h - 8 - i * 4, 3, 3, i / 10 < m ? [C.teal, C.teal, C.green, C.green, C.sodiumLight, C.sodiumLight, C.sodium, C.sodium, C.red, C.red][i] : C.asphalt);
+        p.rect(p.w - 18, p.h - 70, 12, 64, C.ink);
+        for (let i = 0; i < 10; i++) p.rect(p.w - 16, p.h - 14 - i * 6, 8, 5, i / 10 < m ? [C.teal, C.teal, C.green, C.green, C.sodiumLight, C.sodiumLight, C.sodium, C.sodium, C.red, C.red][i] : C.asphalt);
       }
-      p.text(`YOU ${scoreOf(pucks, false)}`, 2, 2, C.blue);
-      p.text(`${house} ${scoreOf(pucks, true)}`, 2, 8, C.red);
-      p.text(`${Math.min(yours, ORDER.slice(0, turn + 1).filter((r) => !r).length)}/${yours}`, p.w - 16, 2, C.paper);
-      if (end >= 0) (p.rect(0, 40, p.w, 11, C.ink), p.center(g.label ?? '', 43, C.sodiumLight));
-      else if (msg) p.center(msg, 16, C.sodiumLight);
-      else if (turn === 0 && hold < 0) p.center('HOLD', 16, C.blue);
+      // the hanging scoreboard
+      p.rect(96, 2, 88, 30, C.ink).rect(98, 4, 84, 26, C.night);
+      p.text('YOU', 104, 7, C.blue), p.text(`${scoreOf(pucks, false)}`.padStart(2, '0'), 104, 15, C.blue, 2);
+      p.text(house, 164 - house.length * 4 + 12, 7, C.red), p.text(`${scoreOf(pucks, true)}`.padStart(2, '0'), 160, 15, C.red, 2);
+      p.text(`${Math.min(yours, ORDER.slice(0, turn + 1).filter((r) => !r).length)}/${yours}`, 132, 19, C.paper);
+      if (end >= 0) (p.rect(60, 70, 160, 18, C.ink), p.center(g.label ?? '', 74, C.sodiumLight, 2));
+      else if (msg) p.center(msg, 34, C.sodiumLight);
+      else if (turn === 0 && hold < 0) p.center('HOLD, LET GO', 34, C.blue);
     },
     move(x) {
       if (hold < 0) {
-        const a = view({ w: 78, h: 101 } as Pen)(NEAR);
+        const a = view({ w: 280, h: 176 } as Pen)(NEAR);
         aim = clamp((x - a.x0) / a.s, R, LANE - R);
       }
     },
