@@ -59,8 +59,8 @@ export const circle = (p: Pen, cx: number, cy: number, r: number, c: number) => 
 
 
 
-// the games rebuilt at 280x176, seen in 2.5D
-export const WIDE = new Set<MachineId>(['pusher', 'pinball', 'tabs', 'blackjack', 'whac', 'skee', 'claw', 'cyclone', 'darts', 'pool', 'poker']);
+// Every game's screen is 280x176, seen in 2.5D.
+export const SCREEN = { w: 280, h: 176 };
 export function newGame(id: MachineId, o: { shelf: number; speed: number; jackpot: string; house?: string; onGrab: (q: number, prize?: BuffKind) => boolean; field?: PusherField; grip?: number }): Game {
   switch (id) {
     case 'pusher': return coinPusher(o.field!);
@@ -82,31 +82,21 @@ export function newGame(id: MachineId, o: { shelf: number; speed: number; jackpo
 }
 
 const still: Partial<Record<MachineId, Game>> = {};
-// What a cabinet shows between games: attract-mode lights.
+// What a cabinet shows between games: its own screen standing still, with the attract panel over it.
 export function idle(p: Pen, id: MachineId, t: number, extra: string) {
   const blink = Math.floor(t * 2) % 2;
   if (id === 'poker') return pokerIdle(p, t, extra);
   if (id === 'foos') return foosIdle(p, t, extra);
   if (id === 'trivia') return triviaIdle(p, t, extra);
   if (id === 'blackjack') return bjTable(p);
-  if (WIDE.has(id)) {
-    (still[id] ??= newGame(id, { shelf: 0, speed: 0, jackpot: '', onGrab: () => false })).draw(p, t);
-    const y0 = p.h - (extra ? 44 : 34);
-    p.rect(70, y0, 140, extra ? 38 : 28, C.ink).rect(72, y0 + 2, 136, 1, C.sodiumLight);
-    p.center('PRESS PLAY', y0 + 8, blink ? C.sodiumLight : C.sodium, 2);
-    if (extra) p.center(extra, y0 + 26, C.mint);
-    return;
+  (still[id] ??= newGame(id, { shelf: 0, speed: 0, jackpot: '', onGrab: () => false })).draw(p, t);
+  if (id === 'shuffle') { // its high-score card stays up
+    p.rect(80, 50, 120, 22 + BAR_HOUSE.length * 8, C.paper).rect(80, 50, 120, 2, C.red);
+    p.center('HIGH SCORES', 56, C.red);
+    BAR_HOUSE.forEach(([n, v], i) => p.text(`${n} ${v}`, 100, 68 + i * 8, C.ink));
   }
-  if (id === 'shuffle') {
-    p.rect(0, 0, p.w, p.h, C.umber).rect(6, 0, 66, p.h, C.bone);
-    p.center('HIGH SCORES', 20, C.red);
-    BAR_HOUSE.forEach(([n, v], i) => p.text(`${n} ${v}`, 16, 30 + i * 8, C.ink));
-    p.center(extra || 'QUARTERS', 80, extra ? C.blue : blink ? C.red : C.brick);
-    return;
-  }
-  p.rect(0, 0, p.w, p.h, C.ink);
-  for (let i = 0; i < 12; i++) p.rect(4 + i * 6, 4, 4, 2, (i + Math.floor(t * 6)) % 3 ? C.asphalt : C.sodium);
-  p.center('PRESS', 20, blink ? C.sodiumLight : C.sodium, 2);
-  p.center('PLAY', 33, blink ? C.sodiumLight : C.sodium, 2);
-  if (extra) p.center(extra, 60, C.mint);
+  const y0 = p.h - (extra ? 44 : 34);
+  p.rect(70, y0, 140, extra ? 38 : 28, C.ink).rect(72, y0 + 2, 136, 1, C.sodiumLight);
+  p.center('PRESS PLAY', y0 + 8, blink ? C.sodiumLight : C.sodium, 2);
+  if (extra) p.center(extra, y0 + 26, C.mint);
 }
