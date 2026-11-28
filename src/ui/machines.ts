@@ -4,7 +4,8 @@ import { glyph } from '../art/font';
 import { C, HEX } from '../art/palette';
 import { foos, foosIdle, trivia, triviaIdle } from './bargames';
 import { BAR_HOUSE, HOUSE_SCORES, PINBALL_TOP, type BuffKind, type MachineId, type PusherField } from '../game/room';
-import { clawV2, pinballV2, pusherV2, whacV2 } from './arcade';
+import { clawV2, pinballV2, whacV2 } from './arcade';
+import { coinPusher } from './coinpusher';
 import { shuffleV2 } from './shuffle';
 import { blackjack, fairway, pullTabs } from './bar3';
 
@@ -55,72 +56,6 @@ const tri = (t: number, period: number) => {
   const x = (t / period) % 1;
   return x < 0.5 ? x * 2 : 2 - x * 2;
 };
-
-// ---- Coin Pusher: a chute slides; drop when it's over the middle while the shelf is pulling back ----
-function pusher(shelf: number): Game {
-  let t = 0, drop: { x: number; y: number; vy: number; q: number } | null = null, spill = 0;
-  const g: Game = {
-    over: false, q: 0,
-    update(dt) {
-      t += dt;
-      if (drop) {
-        drop.vy += 160 * dt;
-        drop.y += drop.vy * dt;
-        if (drop.y >= 44) {
-          if (!spill) spill = 0.01;
-          spill += dt;
-          if (spill > 0.9) ((g.over = true), (g.q = drop.q));
-        }
-      }
-    },
-    draw(p) {
-      const chute = 6 + tri(t, 1.7) * 66;
-      const push = Math.sin(t * 3) * 4;
-      p.rect(0, 0, p.w, p.h, C.night);
-      // glass dome glints and the back wall
-      p.rect(0, 0, p.w, 18, C.plum);
-      if (drop && !spill) for (let i = 0; i < 8; i++) p.rect(4 + i * 10, 4, 6, 6, (i + Math.floor(t * 8)) % 2 ? C.sodium : C.violet);
-      // the sweet spot: an arrow over the middle of the shelf; the chute lights up when it's over it
-      const onIt = Math.abs(chute - 39) < 8;
-      p.rect(37, 19, 5, 1, C.mint).rect(38, 20, 3, 1, C.mint).rect(39, 21, 1, 1, C.mint);
-      p.rect(chute - 4, 12, 9, 4, onIt && !drop ? C.mint : C.stone);
-      p.rect(chute - 1, 16, 3, 2, C.ink);
-      // the pusher shelf and the pile
-      p.rect(4, 30 + push, 70, 8, C.concrete);
-      p.rect(4, 30 + push, 70, 1, C.stone);
-      const pile = Math.round(shelf);
-      p.rect(4, 40, 70, 22, C.asphalt);
-      for (let i = 0; i < 26; i++) {
-        const x = 6 + ((i * 13) % 64), y = 42 + ((i * 7) % 16);
-        if (i < pile * 2.6) (p.rect(x, y, 5, 2, C.sodium), p.rect(x + 1, y, 3, 1, C.sodiumLight));
-      }
-      // the ledge
-      p.rect(0, 62, p.w, 3, C.ink);
-      p.rect(0, 65, p.w, p.h - 65, C.umber);
-      if (drop) {
-        p.rect(drop.x - 2, Math.min(drop.y, 44), 5, 2, C.sodiumLight);
-        const n = Math.round(1 + drop.q * 5);
-        if (spill) {
-          for (let i = 0; i < n; i++) p.rect(10 + i * 11, 62 + Math.min(10, spill * 20) + (i % 2) * 2, 5, 2, C.sodium);
-          p.center(`${n} OFF THE EDGE`, 1, n >= 4 ? C.sodiumLight : C.bone);
-          p.center(drop.q > 0.7 ? 'RIGHT ON IT' : drop.q > 0.4 ? 'CLOSE' : 'WIDE', 7, n >= 4 ? C.mint : C.stone);
-        }
-      }
-      p.text(`PILE ${pile}`, 2, 68, C.bone);
-      p.text('EDGE PAYS $', p.w - 46, 68, C.sodiumLight);
-      if (!drop) (p.center('DROP AT THE', 1, C.paper), p.center('ARROW', 7, C.paper));
-    },
-    down() {
-      if (drop) return;
-      const x = 6 + tri(t, 1.7) * 66;
-      const aim = 1 - Math.min(1, Math.abs(x - 39) / 30);
-      const back = Math.cos(t * 3) < 0 ? 1 : 0.4; // the shelf is pulling back: coins land flat in front
-      drop = { x, y: 16, vy: 0, q: Math.min(1, aim * 0.75 + back * 0.25) };
-    },
-    up() {},
-  };
-  return g;
-}
 
 // ---- Whac-a-Shoplifter: 3x3 aisles, 30s ----
 export function whac(): Game {
@@ -734,7 +669,7 @@ function poker(): Game {
 // ---- Shuffleboard: the needle sways, hold for power. The far end is worth more; past it is nothing. ----
 export function newGame(id: MachineId, o: { shelf: number; speed: number; jackpot: string; house?: string; onGrab: (q: number, prize?: BuffKind) => boolean; field?: PusherField; grip?: number }): Game {
   switch (id) {
-    case 'pusher': return o.field ? pusherV2(o.field) : pusher(o.shelf);
+    case 'pusher': return coinPusher(o.field!);
     case 'whac': return whacV2();
     case 'skee': return skee();
     case 'claw': return clawV2(o.onGrab, o.grip ?? 0);

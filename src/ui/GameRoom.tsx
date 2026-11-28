@@ -184,7 +184,7 @@ const K = 6; // screen pixels per game pixel on the canvas; CSS fits it to the r
 // Quick games have no start or result screen: the table sits there ready, a click buys a game, and the win shows on the table for a moment.
 // The long ones (and the two with a high-score board) keep the PRESS PLAY screen and the YOU WON slip.
 const QUICK = new Set<MachineId>(['pusher', 'cyclone', 'claw', 'darts', 'tabs', 'poker', 'blackjack']);
-const screenOf = (m: MachineDef) => (['pinball', 'pool', 'foos', 'shuffle'].includes(m.id) ? { w: 78, h: 101 } : { w: 78, h: 76 });
+const screenOf = (m: MachineDef) => (m.id === 'pusher' ? { w: 280, h: 176 } : ['pinball', 'pool', 'foos', 'shuffle'].includes(m.id) ? { w: 78, h: 101 } : { w: 78, h: 76 });
 function Machine({ m, last }: { m: MachineDef; last: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const game = useRef<Game | null>(null);
@@ -352,7 +352,7 @@ function Machine({ m, last }: { m: MachineDef; last: string }) {
           onPointerDown={(e) => {
             if (result.current?.slip && performance.now() < result.current.until) return void (result.current.until = performance.now());
             if (autoQ.current !== null) return; // an Attract play: watch it
-            if (!game.current) return insert();
+            if (!game.current) return void (insert(), m.id === 'pusher' && (game.current as Game | null)?.down(...local(e))); // the coin pusher: the click that buys in drops the first coin
             if (performance.now() < ready.current) return;
             game.current.down(...local(e));
           }}

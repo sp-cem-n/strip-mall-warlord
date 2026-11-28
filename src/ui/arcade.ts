@@ -1,14 +1,7 @@
 // Fun Zone v2 playfields (Toad's 2.5D mockups), drawn in the existing cabinet screen, plus the YOU WON slip.
 import { C } from '../art/palette';
-import { BUFFS, PINBALL_TOP, type BuffKind, type PusherField } from '../game/room';
+import { BUFFS, PINBALL_TOP, type BuffKind } from '../game/room';
 import { circle, type Game, type Pen } from './machines';
-
-const coin = (p: Pen, x: number, y: number, kind: 'coin' | 'rent' | 'ticket' = 'coin') => {
-  const c = kind === 'rent' ? C.green : kind === 'ticket' ? C.violet : C.sodium;
-  const hi = kind === 'rent' ? C.mint : kind === 'ticket' ? C.bone : C.sodiumLight;
-  p.rect(x - 2, y, 5, 2, C.tan).rect(x - 2, y - 1, 5, 2, c).rect(x - 1, y - 1, 3, 1, hi);
-  if (kind === 'rent') p.rect(x, y - 1, 1, 1, C.paper);
-};
 
 export function drawSlip(p: Pen, o: { amount: string; sub: string; tickets?: boolean; t: number }) {
   p.rect(0, 0, p.w, p.h, C.ink);
@@ -34,115 +27,6 @@ export function drawSlip(p: Pen, o: { amount: string; sub: string; tickets?: boo
   p.text(o.amount, cx - 10, y0 + 15, C.paper);
   if (h > 30) p.center(o.sub, y0 + 26, C.mint);
   if (h > 38 && o.t > 0.8) p.center('CLICK OR ANY KEY', y0 + h - 8, C.stone);
-}
-
-// ---- Coin Pusher v2: 3 coins a drop, persistent pile, bonus hole, hopper, tower, visible Rent Check ----
-export function pusherV2(field: PusherField): Game {
-  const f = field;
-  let t = 0, phase: 'aim' | 'fall' | 'settle' = 'aim';
-  const drops: { x: number; y: number; vy: number; kind: PusherCoinKind }[] = [];
-  let settled = 0, thisOut = 0;
-  type PusherCoinKind = 'coin' | 'rent' | 'ticket';
-  const chuteX = () => 8 + Math.abs(((t / 1.8) % 2) - 1) * 62;
-  const push = () => Math.sin(t * 2.4) * 3;
-  const g: Game = {
-    over: false, q: 0,
-    update(dt) {
-      t += dt;
-      const bar = 24 + push();
-      if (phase === 'fall' || phase === 'settle') {
-        for (const d of drops) {
-          d.vy += 180 * dt;
-          d.y += d.vy * dt;
-          if (d.y >= bar + 2) {
-            f.coins.push({ x: d.x, y: bar + 2, layer: 'shelf', kind: d.kind });
-            d.y = 200;
-          }
-        }
-        for (let i = drops.length - 1; i >= 0; i--) if (drops[i].y > 100) drops.splice(i, 1);
-        // shelf coins get shoved toward the field when the bar moves down
-        const shoving = Math.cos(t * 2.4) < 0;
-        for (const c of f.coins) {
-          if (c.layer === 'shelf') {
-            if (shoving) c.y += 8 * dt;
-            if (c.y > 36) ((c.layer = 'field'), (c.y = 40));
-            // bonus hole on the right
-            if (c.x > 58 && c.y > 28 && c.y < 34) {
-              c.y = 999;
-              f.hopper = Math.min(f.hopper, 2);
-              for (let k = 0; k < 5 && f.coins.length < 56; k++) f.coins.push({ x: 12 + k * 4, y: 40, layer: 'field', kind: 'coin' });
-            }
-          } else {
-            c.y += (shoving ? 3 : 0.4) * dt;
-            if (c.y >= 62) {
-              thisOut++;
-              f.out++;
-              c.y = 999;
-            }
-          }
-        }
-        f.coins = f.coins.filter((c) => c.y < 200);
-        if (phase === 'fall' && !drops.length) phase = 'settle';
-        if (phase === 'settle' && (settled += dt) > 1.2) {
-          const q = Math.max(0, Math.min(1, thisOut / 8));
-          g.q = q;
-          g.label = `${thisOut} OFF THE EDGE`;
-          g.over = true;
-        }
-      }
-    },
-    draw(p) {
-      const W = p.w, H = p.h;
-      p.rect(0, 0, W, H, C.brick);
-      p.rect(0, 0, W, 14, C.navy);
-      p.rect(1, 1, 40, 6, C.ink);
-      p.text('IN', 2, 2, C.stone);
-      p.text(String(f.inn), 12, 2, C.paper);
-      p.text('OUT', 22, 2, C.stone);
-      p.text(String(f.out), 36, 2, C.paper);
-      const net = f.out - f.inn;
-      p.text(net >= 0 ? `+${net}` : String(net), 50, 2, net >= 0 ? C.mint : C.red);
-      p.text('PUSHER', 2, 8, C.sodiumLight);
-      // chute
-      const cx = Math.round(chuteX());
-      p.rect(4, 15, 70, 2, C.stone);
-      p.rect(cx - 6, 12, 13, 7, phase === 'aim' && Math.abs(cx - 39) < 10 ? C.mint : C.ink);
-      p.text('X3', cx - 4, 13, phase === 'aim' && Math.abs(cx - 39) < 10 ? C.ink : C.bone);
-      // hopper
-      p.rect(4, 19, 18, 6, C.ink);
-      p.text(`D${Math.max(0, Math.ceil(f.hopper))}`, 5, 20, C.sodiumLight);
-      // shelf + bonus hole
-      const bar = 24 + push();
-      p.rect(4, bar, 70, 6, C.concrete);
-      p.rect(4, bar, 70, 1, C.bone);
-      circle(p, 66, bar + 3, 3, C.sodiumLight);
-      circle(p, 66, bar + 3, 2, C.ink);
-      // field
-      p.rect(2, 38, 74, 24, C.asphalt);
-      // tower
-      const tx = 22, ty = 58;
-      for (let k = 0; k < f.tower; k++) coin(p, tx + Math.floor(k / 2), ty - k * 2, k === f.tower - 1 && !f.coins.some((c) => c.kind === 'rent') ? 'rent' : 'coin');
-      if (f.tower > 3) p.text('TOWER', 2, 50, C.paper);
-      for (const c of f.coins) coin(p, Math.round(c.x), Math.round(c.y), c.kind);
-      for (const d of drops) coin(p, Math.round(d.x), Math.round(Math.min(d.y, 70)), d.kind);
-      // lip
-      p.rect(0, 62, W, 3, C.stone);
-      p.rect(0, 62, W, 1, C.paper);
-      p.rect(0, 65, W, H - 65, C.red);
-      if (phase === 'aim') (p.text('PILE STAYS', 2, 68, C.sodiumLight), p.center('DROP X3', 8, C.paper));
-      if (phase === 'settle' || phase === 'fall') p.center(`${thisOut} OFF THE EDGE`, 68, thisOut ? C.mint : C.stone);
-    },
-    down() {
-      if (phase !== 'aim') return;
-      const x = chuteX();
-      f.inn += 3;
-      const kinds: PusherCoinKind[] = ['coin', 'coin', 'coin'];
-      drops.push({ x: x - 4, y: 16, vy: 10, kind: kinds[0] }, { x, y: 14, vy: 6, kind: kinds[1] }, { x: x + 4, y: 16, vy: 12, kind: kinds[2] });
-      phase = 'fall';
-    },
-    up() {},
-  };
-  return g;
 }
 
 // ---- Whac-a-Shoplifter v2: flat 3x3 brick slab, bandits vs shoppers ----
