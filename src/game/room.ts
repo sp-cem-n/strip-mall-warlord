@@ -4,7 +4,7 @@
 import { credit } from './rates';
 import { DAWN } from './content/dawn';
 import { FIGHTS, REGIONS, type Currency, type RegionId } from './defs';
-import { asphaltMult, bal, cleared, earn, log, rentPerSec, spend } from './economy';
+import { asphaltMult, bal, cleared, earn, log, rentPerSec, spend, topFight } from './economy';
 import { rand } from './rng';
 import type { GameState } from './state';
 import { seedPusher, type PusherField } from './pusher';
@@ -129,8 +129,9 @@ export const MACHINES: MachineDef[] = [
     },
   },
   {
-    id: 'pinball', region: 0, name: 'Night Shift', blurb: 'Pinball. Left half, right half.', needs: 'Capture Sunrise Office Park', unlock: fz((s) => cleared(s, 0, 3, REGIONS[0].lots[3].fights)), cost: rentCost(20), secs: 70,
-    pay: (_s, q) => ({ tickets: Math.round(120 * q), big: q >= 0.9, text: `${Math.round(PINBALL_TOP * q).toLocaleString('en-US')} points.` }),
+    id: 'pinball', region: 0, name: 'Night Shift', blurb: 'Pinball, three balls. Flippers on A / D, the arrows, or click either half. Shoot the time-clock ramp to punch in for double points; light SHIFT, then the ramp, for multiball; 9 TO 5 lights OVERTIME on the left orbit.', needs: 'Capture Sunrise Office Park', unlock: fz((s) => cleared(s, 0, 3, REGIONS[0].lots[3].fights)), cost: rentCost(20), secs: 70,
+    // tickets, and Goodwill by the score: a perfect game is 8 wins' worth at the fight the crew is on
+    pay: (s, q) => ({ tickets: Math.round(120 * q), goodwill: Math.round(8 * q * FIGHTS[0][topFight(s, 0)].pay * asphaltMult(s, 0) * boardBonus(s, 0)) || undefined, big: q >= 0.9, text: `${Math.round(PINBALL_TOP * q).toLocaleString('en-US')} points.` }),
   },
   {
     id: 'cyclone', region: 0, name: 'Cyclone', blurb: 'Stop it on the jackpot.', needs: 'Clear fight 9 at Pinewood Commons', unlock: fz((s) => cleared(s, 0, 5, 8)), cost: rentCost(15), secs: 6,
