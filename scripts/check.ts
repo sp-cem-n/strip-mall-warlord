@@ -13,6 +13,7 @@ import { QUESTIONS } from '../src/ui/bargames';
 import { GRAPEVINE, barDmg, spendSlips, BUFFS, MACHINES, PERKS, QUIZ, boardBonus, buyAttract, buyPerk, endPlay, grant, perk, perkPrice, postShuffle, shelfOf, startPlay } from '../src/game/room';
 import { handTier } from '../src/ui/machines';
 import { moving, powFor, scoreOf, slide, throwPuck, zoneOf } from '../src/ui/shuffle';
+import { blockAt, land, pushStep, seedPusher } from '../src/game/pusher';
 import { readdirSync, readFileSync } from 'node:fs';
 
 const store = new Map<string, string>();
@@ -369,6 +370,27 @@ check('advance stops at the frontier', advance(s, 0, 1) === null && advance(s, 0
   const room = JSON.stringify({ ...t.room, clock: 0, shelf: 0, buffs: 0 });
   pave(t);
   check('the Fun Zone survives paving: tickets, perks, unlocks, Attract Mode', JSON.stringify({ ...t.room, clock: 0, shelf: 0, buffs: 0 }) === room && slotsOf(t, 0) === START_SLOTS + 2);
+}
+
+{
+  // the coin pusher's table: coins push coins, the front lip pays, the gutters keep theirs, nothing is made or lost
+  const feed = (x: number, n: number) => {
+    const f = seedPusher();
+    const start = f.coins.length;
+    let t = 0, out = 0, lost = 0;
+    for (let i = 0; i < n; i++) {
+      for (let k = 0; k < 24; k++) {
+        const p0 = blockAt(t), p1 = blockAt((t += 1 / 60));
+        if (k === 0) f.coins.push(land(x, p1));
+        const r = pushStep(f.coins, p0, p1);
+        (out += r.off.length), (lost += r.lost.length);
+      }
+    }
+    return { out, lost, kept: f.coins.length === start + n - out - lost };
+  };
+  const mid = feed(50, 120), side = feed(12, 120);
+  check(`coin pusher: 120 coins down the middle, ${mid.out} off the front, ${mid.lost} down the gutters; every coin accounted for`, mid.kept && mid.out > 3 * mid.lost && mid.out > 40);
+  check(`coin pusher: aimed at the side, more go down the gutter (${side.lost} vs ${mid.lost})`, side.kept && side.lost > mid.lost);
 }
 
 // the Off-Ramp
