@@ -1,4 +1,5 @@
 import { SAVE_VERSION } from './economy';
+import { FIGHTS } from './defs';
 import type { GameState } from './state';
 import { newRoom, type Attracting } from './room';
 
@@ -28,6 +29,7 @@ function fillIn(s: GameState): GameState {
   s.consultants ??= [[], []];
   s.landmarks ??= [];
   s.blitz ??= {};
+  s.paved ??= s.paves > 0 ? FIGHTS[0].length : 0; // every repave before this rule was a full clear
   for (const c of s.crews) {
     c.tries ??= 0;
     c.wounds ??= {};

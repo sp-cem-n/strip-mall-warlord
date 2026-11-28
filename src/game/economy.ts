@@ -1,6 +1,6 @@
 import { DAWN } from './content/dawn';
 import { enemyLineup, statsOf } from './battle';
-import { ASPHALT_BONUS, CURRENCY_NAME, type Currency, BATTLERS, FIGHTS, fightIndex, GOODWILL_PER_EQUITY, MAX_SLOTS, REGIONS, RENO_GROWTH, RENT_GROWTH, ROLES, SMOKE_BREAK_SECONDS, SHOPS, SLOT_PRICES, START_SLOTS, SHOP_LIST, START_CASH, TRAIN_BASE, TRAIN_GROWTH, type RegionId, type Role, type ShopDef, LOG_KEEP, MGMT_RENT, PATROL_WINS } from './defs';
+import { ASPHALT_BONUS, EARLY_PAVE, CURRENCY_NAME, type Currency, BATTLERS, FIGHTS, fightIndex, GOODWILL_PER_EQUITY, MAX_SLOTS, REGIONS, RENO_GROWTH, RENT_GROWTH, ROLES, SMOKE_BREAK_SECONDS, SHOPS, SLOT_PRICES, START_SLOTS, SHOP_LIST, START_CASH, TRAIN_BASE, TRAIN_GROWTH, type RegionId, type Role, type ShopDef, LOG_KEEP, MGMT_RENT, PATROL_WINS } from './defs';
 import { BLITZ, blitzLevel, landmarkBuff } from './sinks';
 import type { Crew, GameState, LogLine, Track } from './state';
 import { newRoom, perk } from './room';
@@ -22,6 +22,7 @@ export function newGame(seed = Date.now() % 2147483647): GameState {
     room: newRoom(),
     asphalt: 0,
     paves: 0,
+    paved: 0,
     crews: [newCrew(0), newCrew(1)],
     view: 0,
     bypass: false,
@@ -54,11 +55,20 @@ export const currencyOf = (r: RegionId) => CURRENCY_NAME[REGIONS[r].pay];
 export const purse = (s: GameState, r: RegionId) => bal(s, r, REGIONS[r].pay);
 
 // Paving Route 9: the Route 9 crew starts over with more asphalt under it. The Bypass is untouched.
+// Asphalt pays for progress once: 1 per Route 9 fight cleared, 10 per lot, the first time you get there (from lot 1 on).
+// A full clear pays the rest of the 144, and every full clear after that pays all 144; an early repave after one pays nothing.
 export const PAVE_ASPHALT = FIGHTS[0].length + 10 * REGIONS[0].lots.length;
-export const asphaltGain = (s: GameState) => (regionDone(s, 0) ? PAVE_ASPHALT : 0);
+const worth = (fights: number) => fights + 10 * FIGHTS[0].slice(0, fights).filter((f) => f.boss).length;
+export const dawned = (s: GameState) => s.paved >= FIGHTS[0].length; // a repave at dawn has happened
+export function asphaltGain(s: GameState) {
+  if (regionDone(s, 0)) return dawned(s) ? PAVE_ASPHALT : PAVE_ASPHALT - worth(s.paved);
+  if (dawned(s) || lotsTaken(s, 0) < 1) return 0;
+  return Math.max(0, Math.floor(EARLY_PAVE * (worth(s.crews[0].frontier) - worth(s.paved))));
+}
 export function pave(s: GameState): GameState {
   const gain = asphaltGain(s);
   if (!gain) return s;
+  s.paved = regionDone(s, 0) ? FIGHTS[0].length : Math.max(s.paved, s.crews[0].frontier);
   s.crews[0] = newCrew(0);
   s.goodwill = 0;
   s.asphalt += gain;
@@ -70,8 +80,8 @@ export function pave(s: GameState): GameState {
   log(s, 0, `Route 9 repaved: +${gain} asphalt. Uncle Sal's pawn shop opens at 9, same as always.`);
   return s;
 }
-// The gate: after the first repave a man waits by the Fun Zone pay phone. Hearing him out opens the new road, its sign still closed.
-export const strangerHere = (s: GameState) => s.paves > 0 && !s.bypass;
+// The gate: after the first repave at dawn a man waits by the Fun Zone pay phone. Hearing him out opens the new road, its sign still closed.
+export const strangerHere = (s: GameState) => dawned(s) && !s.bypass;
 export function hearHimOut(s: GameState) {
   if (!strangerHere(s)) return;
   s.bypass = true;

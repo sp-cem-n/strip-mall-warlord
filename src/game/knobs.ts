@@ -27,6 +27,7 @@ export const TRAIN_BASE = [20, 2] as const; // Goodwill (Route 9) / Equity (Bypa
 export const TRAIN_GROWTH = 1.3;
 export const GOODWILL_PER_EQUITY = 20; // conversion: Goodwill buys Equity, one way
 export const ASPHALT_BONUS = 0.02; // per asphalt: Route 9 rent, stats and Goodwill
+export const EARLY_PAVE = 0.4; // an early repave (before dawn) pays this share of the new ground; the rest is forfeit
 export const TELL = { tanky: { hp: 1.4, dmg: 0.8 }, hard: { hp: 0.8, dmg: 1.3 } } as const;
 export const PATROL_WINS = 40; // a patrol costs this many of the lot's first-fight wins, in Goodwill (Equity on the Bypass)
 export const RETRY_AFTER = 6; // farmed wins before the crew moves up a fight (or tries the frontier again)

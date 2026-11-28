@@ -2,7 +2,7 @@ import { BATTLERS, BOSS_PAY, FIGHTS, OFFLINE_CAP_SECONDS, RALLY_SECONDS, REGIONS
 import { pick, rand } from './rng';
 import { DAWN } from './content/dawn';
 import { lossReason, startBattle, stepBattle } from './battle';
-import { asphaltMult, autoCovers, available, currencyOf, earn, fightOf, leased, log, rentPerSec, smokeBreak, topFight } from './economy';
+import { asphaltMult, autoCovers, available, currencyOf, dawned, earn, fightOf, leased, log, rentPerSec, smokeBreak, topFight } from './economy';
 import { BLITZ_WALKIN, tickSinks } from './sinks';
 import type { Battle, GameState } from './state';
 import { boardBonus, buffOn, perk, tickRoom } from './room';
@@ -122,7 +122,7 @@ function clearFight(s: GameState, r: RegionId) {
   for (const sh of SHOP_LIST) if (sh.region === r && sh.zone === f.zone && sh.fight === f.i) log(s, r, `For lease: ${sh.name}. ${sh.tagline}`, 'capture');
   if (c.frontier >= ladder.length) {
     c.at = ladder.length - 2;
-    if (r === 0 ? s.paves === 0 || s.ending === 0 : true) s.ending = (r + 1) as 1 | 2;
+    if (r === 0 ? !dawned(s) || s.ending === 0 : true) s.ending = (r + 1) as 1 | 2;
     log(s, r, REGIONS[r].ending, 'capture');
     return;
   }

@@ -97,6 +97,7 @@ export interface GameState {
   room: RoomState; // the Fun Zone (and the bar): survives paving
   asphalt: number;
   paves: number;
+  paved: number; // Route 9 fights already paid in asphalt (the high-water mark); a full clear sets it to the whole ladder
   crews: [Crew, Crew];
   view: RegionId; // which crew you're watching and managing
   bypass: boolean; // region 2 found (survives paving)
