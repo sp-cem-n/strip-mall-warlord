@@ -18,6 +18,7 @@
 //   ?pause=1        freeze the sim (for screenshots)
 //   ?walkin=1       put a walk-in at the first shop
 //   ?room=full      every arcade machine unlocked, 3,000 tickets, a few perks (after roster=full: the bar too)
+//   ?game=ID        on screen=room: open that machine (region=1 for the Off-Ramp ones)
 //   ?asphalt=N     N asphalt, one pave behind it (the pylon's Asphalt row, the taller receipt)
 //   ?landmarks=1    plant the three Route 9 landmarks and a consultant, for plaza / Back Office shots
 import { app } from './app';
