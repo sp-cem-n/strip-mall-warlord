@@ -181,6 +181,9 @@ function Room({ r, onOpen, stranger }: { r: 0 | 1; onOpen: (id: Open) => void; s
 
 // ---- an open game: the screen big on the left, how to play, PLAY and Attract on the right ----
 const K = 6; // screen pixels per game pixel on the canvas; CSS fits it to the room
+// Quick games have no start or result screen: the table sits there ready, a click buys a game, and the win shows on the table for a moment.
+// The long ones (and the two with a high-score board) keep the PRESS PLAY screen and the YOU WON slip.
+const QUICK = new Set<MachineId>(['pusher', 'cyclone', 'claw', 'darts', 'tabs', 'poker', 'blackjack']);
 const screenOf = (m: MachineDef) => (['pinball', 'pool', 'foos', 'shuffle'].includes(m.id) ? { w: 78, h: 101 } : { w: 78, h: 76 });
 function Machine({ m, last }: { m: MachineDef; last: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -192,6 +195,7 @@ function Machine({ m, last }: { m: MachineDef; last: string }) {
   const autoPoked = useRef(false);
   const autoAt = useRef(0);
   const lastRun = useRef(last);
+  const preview = useRef<Game | null>(null); // a quick game's table, drawn between games
   const [, setN] = useState(0);
   const s = app.s;
   const sc = screenOf(m);
@@ -236,11 +240,18 @@ function Machine({ m, last }: { m: MachineDef; last: string }) {
           }
           if (now >= ready.current) g.update(dt);
           g.draw(p, now / 1000);
-          if (now < ready.current) (p.rect(0, Math.floor(sc.h / 2) - 6, sc.w, 13, C.ink), p.center(autoQ.current !== null ? 'ATTRACT' : 'READY', Math.floor(sc.h / 2) - 2, C.sodiumLight));
+          if (now < ready.current && !(QUICK.has(m.id) && autoQ.current === null)) (p.rect(0, Math.floor(sc.h / 2) - 6, sc.w, 13, C.ink), p.center(autoQ.current !== null ? 'ATTRACT' : 'READY', Math.floor(sc.h / 2) - 2, C.sodiumLight));
           if (g.over) finish(g);
         } else {
           const rs = result.current;
-          if (rs?.slip && now < rs.until) drawSlip(p, { ...rs.slip, t: 1 - (rs.until - now) / 2800 });
+          if (QUICK.has(m.id)) {
+            // card games show the last hand; before the first, the cabinet lights (a fresh deal would be a hand you didn't pay for)
+            if (!preview.current && !['poker', 'tabs', 'blackjack'].includes(m.id)) preview.current = newGame(m.id, { ...opts(), onGrab: () => false });
+            if (preview.current) preview.current.draw(p, now / 1000);
+            else idle(p, m.id, now / 1000, '');
+            const band = rs && now < rs.until ? rs.text : 'CLICK TO PLAY';
+            p.rect(0, sc.h - 9, sc.w, 9, C.ink).center(band.slice(0, 19), sc.h - 7, rs && now < rs.until ? C.mint : Math.floor(now / 500) % 2 ? C.sodiumLight : C.sodium);
+          } else if (rs?.slip && now < rs.until) drawSlip(p, { ...rs.slip, t: 1 - (rs.until - now) / 2800 });
           else idle(p, m.id, now / 1000, rs && now < rs.until ? rs.text : '');
         }
       }
@@ -277,7 +288,8 @@ function Machine({ m, last }: { m: MachineDef; last: string }) {
   }, [m.id]);
   function finish(g: Game) {
     game.current = null;
-    ended.current = performance.now() + 700;
+    preview.current = QUICK.has(m.id) ? g : null; // the table stays as the game left it
+    ended.current = performance.now() + (QUICK.has(m.id) ? 250 : 700);
     const watched = autoQ.current;
     autoQ.current = null;
     autoPoked.current = false;
@@ -297,7 +309,7 @@ function Machine({ m, last }: { m: MachineDef; last: string }) {
     const got = [rw.slips && `+${rw.slips} SLIP${rw.slips > 1 ? 'S' : ''}`, rw.cash && `+$${fmt(rw.cash)}`, rw.goodwill && `+${fmt(rw.goodwill)} GW`, rw.tickets && `+${fmt(rw.tickets)} TICKETS`, rw.equity && `+${fmt(rw.equity)} EQ`].filter(Boolean).join(' ');
     text = got || text;
     if (rw.cash || rw.tickets) register();
-    const showSlip = watched === null && (rw.big || !!rw.cash || (rw.tickets ?? 0) >= 20 || !!rw.buff || !!rw.slips);
+    const showSlip = watched === null && !QUICK.has(m.id) && (rw.big || !!rw.cash || (rw.tickets ?? 0) >= 20 || !!rw.buff || !!rw.slips);
     result.current = showSlip
       ? { text, until: performance.now() + 2800, slip: { amount: slipText(rw), sub: (g.label ?? rw.text ?? '').toUpperCase().slice(0, 22), tickets: !!rw.tickets } }
       : { text, until: performance.now() + 2500 };
@@ -308,7 +320,7 @@ function Machine({ m, last }: { m: MachineDef; last: string }) {
     const err = startPlay(app.s, m.id);
     if (err) return toast(err);
     register();
-    ready.current = performance.now() + 700;
+    ready.current = performance.now() + (QUICK.has(m.id) ? 150 : 700);
     game.current = newGame(m.id, {
       ...opts(),
       onGrab: (q, prize) => {
@@ -485,7 +497,10 @@ export function GameRoom() {
     const id = setInterval(() => setN((n) => n + 1), 500);
     return () => clearInterval(id);
   }, []);
-  useEffect(() => setOpen(null), [r]);
+  useEffect(() => {
+    const g = new URLSearchParams(location.search).get('game') as MachineId | null; // debug: ?game=ID opens that machine
+    setOpen(g && MACHINE[g]?.region === r ? g : null);
+  }, [r]);
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && (e.preventDefault(), setOpen(null));
