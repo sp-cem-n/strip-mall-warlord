@@ -2,7 +2,7 @@
 import { BYPASS_SKY as SKY } from '../game/content/bypass';
 import { Grid, hash } from './grid';
 import { C } from './palette';
-import { awning, facade, sign } from './storefronts';
+import { awning, facade, GHOSTS, sign } from './storefronts';
 import { titleSign } from './sign';
 
 // ---- the battlefield ----
@@ -190,7 +190,7 @@ export function bootScene(kinds: (string | null)[], dawn = false): Grid {
   g.blit(sign, sx, 8);
   // the building
   g.boxed(20, 54, 280, 50, C.bone).rect(20, 54, 280, 3, C.stone);
-  for (let i = 0; i < 4; i++) g.blit(facade(kinds[i] ?? null, 'home', i + 1), 32 + i * 64, 54);
+  for (let i = 0; i < 4; i++) g.blit(facade(kinds[i] ?? null, 'home', i + 1, GHOSTS[(i + 1) % GHOSTS.length]), 32 + i * 64, 54);
   g.rect(14, 104, 292, 7, C.concrete).hline(14, 104, 292, C.stone);
   // the lot
   lotNoise(g, 0, 111, W, H - 111, 31);

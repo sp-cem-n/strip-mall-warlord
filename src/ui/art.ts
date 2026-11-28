@@ -1,12 +1,12 @@
 // Browser side of the art: palette grids -> cached canvases / data URLs.
-import { SHOPS } from '../game/defs';
+import { SHOP_LIST, SHOPS } from '../game/defs';
 import type { Grid } from '../art/grid';
 import { C } from '../art/palette';
 import { crewSprite, enemySprite } from '../art/people';
 import { battlefield, bootScene } from '../art/field';
 import * as F from '../art/frames';
 import { buttonFrame, ICONS, panelFrame } from '../art/frames';
-import { facade, scaffold, type Material } from '../art/storefronts';
+import { facade, GHOSTS, scaffold, type Material } from '../art/storefronts';
 import { titleSign } from '../art/sign';
 import { starsTile } from '../art/logos';
 import barLogo from '../art/bar-logo.png';
@@ -47,7 +47,7 @@ const idHash = (id: string) => [...id].reduce((h, ch) => Math.imul(h ^ ch.charCo
 export const hasDeadTube = (id: string) => idHash(id) / 2 ** 32 < 0.25;
 export const facadeURL = (id: string, leased: boolean, lit = false) => {
   const dead = hasDeadTube(id) && !lit;
-  return urlOf(`facade:${id}:${leased}:${dead}`, () => facade(leased ? id : null, materialOf(id), seedOf(id), SHOPS[id].region === 1 ? 'COMING' : 'SHOES', dead));
+  return urlOf(`facade:${id}:${leased}:${dead}`, () => facade(leased ? id : null, materialOf(id), seedOf(id), SHOPS[id].region === 1 ? 'COMING' : GHOSTS[SHOP_LIST.filter((x) => x.region === 0).findIndex((x) => x.id === id) % GHOSTS.length], dead));
 };
 export const scaffoldURL = () => urlOf('scaffold', scaffold);
 export const titleSignURL = (ray = 6, out = 0) => urlOf(`titlesign:${ray}:${out}`, () => titleSign(ray, out));

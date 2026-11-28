@@ -202,6 +202,8 @@ export function awning(g: Grid, x: number, y: number, w: number, c: number) {
   g.hline(x, y + 4, w, C.ink);
 }
 
+// What an empty storefront used to be. Slots take these in order, so neighbors never match.
+export const GHOSTS = ['SHOES', 'VIDEO', 'TANNING', 'PIZZA'];
 // dead = one letter of the sign is out (which one comes from the seed)
 export function facade(kind: string | null, material: Material, seed: number, ghost = 'SHOES', dead = false): Grid {
   const g = new Grid(64, 56);
@@ -222,8 +224,26 @@ export function facade(kind: string | null, material: Material, seed: number, gh
     interior(g, sgn);
     g.text('OPEN', 45, 27, C.neon);
   } else {
-    g.dither(5, 25, 36, 22, C.bone).dither(5, 25, 36, 22, C.stone, 1);
-    g.rect(10, 30, 26, 13, C.paper).text('FOR', 17, 32, C.red).text('LEASE', 13, 38, C.red);
+    if (ghost === 'VIDEO') {
+      // the racks are still up, nothing on them; a sun-bleached one-sheet in the corner
+      for (const y of [29, 35, 41]) g.hline(6, y, 34, C.asphalt);
+      g.rect(30, 26, 9, 13, C.bone).rect(31, 27, 7, 6, C.stone);
+      g.rect(7, 38, 22, 9, C.paper).text('LEASE', 8, 40, C.red);
+    } else if (ghost === 'TANNING') {
+      // the purple film is peeling; the painted sun is half gone
+      g.dither(5, 25, 36, 22, C.plum).dither(5, 25, 20, 22, C.violet, 1);
+      for (let i = 0; i < 8; i++) g.px(28 + Math.round(Math.cos(i * 0.8) * 5), 31 + Math.round(Math.sin(i * 0.8) * 5), C.sodium);
+      g.rect(8, 37, 22, 9, C.paper).text('LEASE', 9, 39, C.red);
+    } else if (ghost === 'PIZZA') {
+      // soaped over, swirls and all
+      g.dither(5, 25, 36, 22, C.bone).dither(5, 25, 36, 22, C.paper, 1);
+      for (let i = 0; i < 14; i++) g.px(8 + Math.round(i * 2.2), 28 + Math.round(Math.sin(i) * 2), C.stone);
+      g.text('CLOSED', 10, 34, C.stone);
+      g.rect(14, 40, 22, 7, C.paper).text('LEASE', 15, 41, C.red);
+    } else {
+      g.dither(5, 25, 36, 22, C.bone).dither(5, 25, 36, 22, C.stone, 1);
+      g.rect(10, 30, 26, 13, C.paper).text('FOR', 17, 32, C.red).text('LEASE', 13, 38, C.red);
+    }
   }
   for (let i = 0; i < 6; i++) g.px(36 - i, 26 + i, C.stone); // glass glint
   g.px(56, 37, C.sodiumLight).px(56, 38, C.sodiumLight); // door handle
