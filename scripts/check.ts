@@ -10,8 +10,8 @@ import type { GameState } from '../src/game/state';
 import { HOW, STORY, STRANGER } from '../src/game/content/copy';
 import { botAct } from '../src/game/bot';
 import { QUESTIONS } from '../src/ui/bargames';
-import { GRAPEVINE, barDmg, spendSlips, BUFFS, MACHINES, PERKS, QUIZ, boardBonus, buyAttract, buyPerk, endPlay, grant, perk, perkPrice, postShuffle, shelfOf, startPlay } from '../src/game/room';
-import { handTier } from '../src/ui/machines';
+import { GRAPEVINE, MACHINE, barDmg, spendSlips, BUFFS, MACHINES, PERKS, QUIZ, boardBonus, buyAttract, buyPerk, endPlay, grant, perk, perkPrice, postShuffle, shelfOf, startPlay } from '../src/game/room';
+import { handTier, newGame as newMachine } from '../src/ui/machines';
 import { moving, powFor, scoreOf, slide, throwPuck, zoneOf } from '../src/ui/shuffle';
 import { blockAt, land, pushStep, seedPusher } from '../src/game/pusher';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -391,6 +391,30 @@ check('advance stops at the frontier', advance(s, 0, 1) === null && advance(s, 0
   const mid = feed(50, 120), side = feed(12, 120);
   check(`coin pusher: 120 coins down the middle, ${mid.out} off the front, ${mid.lost} down the gutters; every coin accounted for`, mid.kept && mid.out > 3 * mid.lost && mid.out > 40);
   check(`coin pusher: aimed at the side, more go down the gutter (${side.lost} vs ${mid.lost})`, side.kept && side.lost > mid.lost);
+}
+
+{
+  // Night Shift: a plain flip-when-it's-close player keeps the ball alive and scores; pay is Goodwill by the score
+  let total = 0, played = 0;
+  for (let n = 0; n < 12; n++) {
+    const g = newMachine('pinball', { shelf: 10, speed: 9, jackpot: '500', onGrab: () => false }) as ReturnType<typeof newMachine> & { _dbg: () => { x: number; y: number; vx: number; vy: number; ride?: unknown }[] };
+    const hold = [0, 0], cd = [0, 0];
+    for (let t = 0; !g.over && t < 300; t += 1 / 60) {
+      const bs = g._dbg();
+      for (const side of [0, 1]) {
+        if (bs.some((b) => !b.ride && b.y > 138 && b.y < 152 && (b.vy > 15 || Math.hypot(b.vx, b.vy) < 6) && (side ? b.x > 47 && b.x < 68 : b.x < 47 && b.x > 26)) && cd[side] <= 0) (hold[side] = 0.12), (cd[side] = 0.35);
+        (hold[side] -= 1 / 60), (cd[side] -= 1 / 60);
+        g.key!(side ? 'd' : 'a', hold[side] > 0);
+      }
+      g.update(1 / 60);
+    }
+    if (g.over) (total += g.score ?? 0), played++;
+  }
+  check(`Night Shift: a simple flipper bot averages ${Math.round(total / Math.max(1, played))} points over ${played} finished games`, played >= 8 && total / played > 5000 && total / played < 60000);
+  const u = newGame(31);
+  finish(u, 0);
+  const gw = MACHINE.pinball.pay(u, 0.5).goodwill ?? 0, gw2 = MACHINE.pinball.pay(u, 1).goodwill ?? 0;
+  check(`Night Shift pays Goodwill by the score (${gw} at half the top, ${gw2} at the top)`, gw > 0 && Math.abs(gw2 - 2 * gw) <= 1);
 }
 
 // the Off-Ramp
