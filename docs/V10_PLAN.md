@@ -574,3 +574,14 @@ Read from the code on `v09` (same `src` as `main`), plus a probe run (seed 1991,
 5. **The four win conditions (Nov 15)** frame every balance call: clear Route 9; the Bypass endgame, with repaves still feeding it; faster REIT runs; and 100%. Dawn must not hint at a zone past the Bypass.
 6. **Grapevine vs poker.** The 15 Nov cohesion call (poker pays slips, the shot glass goes) replaces §1.3's stack-and-cap fix. A2 commits the WIP as-is; the poker change ships in stage 2.
 7. **Josh's Nov 15 "list before push"** is met by this checklist. His Nov 18 go-ahead covers building and pushing it stage by stage.
+
+## Josh notes, Nov 18 evening (games stage; plan only, nothing built)
+- Repave: allow after lot 1; pay only for new progress (1 per new fight, 10 per new lot), full clear still 144; stranger only after a dawn repave. Plate under the scoreboard (branch repave-mock). Talk it through before building.
+- Fullscreen games are still 2D; the rooms are 2.5D. All 15 get reworked in the games stage.
+- Night Shift pinball: still basic. Needs the full table (ramps, lanes, targets, modes).
+- Not every game gets a reset/start screen. Keep one only for longer games or ones with a high-score board.
+- Coin pusher: no start screen. A buy-in gives 3+ coins you drop back to back yourself; coins ride a moving shelf, push each other, and fall off later. Skill is where and when you drop. Real pushing physics, not click play / drop / collect.
+- Servicing: kicks you out while you're winning. Rework it (check only between sessions, or slow the payout instead of closing the machine).
+- Nov 28: Servicing is scrapped. Play cost plus the chance of losing is enough of a limit.
+- Nov 28: Repave after Route 9 is cleared keeps paying a flat 144 per full clear; only early (pre-dawn) repaves use new-progress-only pay. Balance check must confirm early repaves never beat a full run on asphalt per hour.
+- Nov 28: The repave plate shows only when a repave would pay more than 0 asphalt.
