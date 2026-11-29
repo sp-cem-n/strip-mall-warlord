@@ -1,7 +1,7 @@
 // The parking lot canvas: the crew in ranks by role, the enemies, hit flashes and damage numbers.
 import { useEffect, useRef } from 'preact/hooks';
 import { app } from '../app';
-import { glyph } from '../art/font';
+import { glyph } from '../art/grid';
 import { C, HEX } from '../art/palette';
 import { BATTLERS, FIGHTS, REGIONS, WALK_IN_SECONDS, type RegionId, type Role } from '../game/defs';
 import { enemyLineup } from '../game/battle';

@@ -2,7 +2,7 @@
 // Like every cabinet they only report q (0..1); room.ts pays. In-game money only.
 import { C } from '../art/palette';
 import { BJ_Q } from '../game/room';
-import { backBar, oval, zoom } from './barscene';
+import { backBar, clamp, oval, tri, zoom } from './barscene';
 import { type Game, type Pen } from './machines';
 
 // a suit pip, 5 rows: diamond, heart, club, spade
@@ -11,11 +11,6 @@ export function pip(p: Pen, suit: number, cx: number, cy: number, c: number) {
   rows.forEach((w, k) => p.rect(cx - w, cy - 2 + k, w * 2, 1, c));
 }
 
-const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
-const tri = (t: number, period: number) => {
-  const x = (t / period) % 1;
-  return x < 0.5 ? x * 2 : 2 - x * 2;
-};
 
 // ---- Pull-Tabs: three tickets, three windows each. Three of a kind in a ticket wins it. ----
 const SYMS = ['7', 'BAR', 'CHRY', 'BELL', 'X'];
@@ -112,7 +107,6 @@ const valueOf = (hand: number[]) => {
   while (v > 21 && aces--) v -= 10;
   return v;
 };
-export const bjValue = valueOf;
 const BUTTONS = ['HIT', 'STD', 'DBL', 'SPL'];
 // the felt, the bartender and the shoe, with no hand dealt (also the screen between hands)
 export function bjTable(p: Pen) {

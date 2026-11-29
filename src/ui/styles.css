@@ -309,7 +309,7 @@ button { font: inherit; }
 .og-play:disabled, .og-attract:disabled { opacity: 0.5; cursor: default; }
 @media (max-width: 760px) {
   .zones { grid-template-columns: repeat(var(--half), minmax(0, 1fr)); } /* the lot track in two rows */
-  .open-game { left: 6px; right: 6px; overflow-y: auto; }
+  .open-game { top: 6px; z-index: 16; left: 6px; right: 6px; overflow-y: auto; } /* over the wrapped roadside: on a phone the bar is most of the screen */
   .og-body { flex-direction: column; }
   .og-screen { flex: none; }
   .og-screen canvas { width: 100%; height: auto; } /* every game screen is wide now: let it keep its shape */
@@ -515,3 +515,5 @@ button { font: inherit; }
 .bo-safe { padding: 4px 6px; background: var(--night); border: 2px solid var(--ink); box-shadow: inset 0 2px 0 var(--concrete); }
 .bo-safe b { color: var(--sodium-light); }
 .bo-floor .btn { text-align: center; min-width: 56px; }
+.zones-done { padding: 4px 8px; margin-bottom: 6px; font-size: 17px; color: var(--mint); background: var(--ink); border: 2px solid var(--green); }
+

@@ -1,6 +1,6 @@
 import { AURA_STEP, BATTLERS, WALK_IN_SECONDS, BOSS_STRENGTH, HARD_FOCUS, FIGHTS, FIGHT_TIMEOUT, FRONT_SHARE, MAIN_GROWTH, RALLY_BOOST, REGIONS, ROLES, SIDE_HP_GROWTH, TANK_HP_GROWTH, TELL, TRAIN_STEP, WEAK_BONUS, type BattlerDef, type EnemyDef, type Fx, type RegionId, type Role } from './defs';
 import { asphaltMult, curb, fighters, lineupOf, log, sinkHpBonus } from './economy';
-import { rand } from './rng';
+import { rand } from './state';
 import { barDmg, barHp, buffOn } from './room';
 import type { Battle, Field, GameState, Unit } from './state';
 

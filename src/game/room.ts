@@ -1,11 +1,11 @@
 // The Game Room: the Fun Zone arcade on Route 9 (and, after dawn, the bar on the Bypass). DOM-free.
 // Every machine is data: what unlocks it, what a play costs, and payout(q) for a play of quality q (0..1).
 // The UI's mini-games, Attract Mode and the balance bot all go through startPlay / endPlay, so they pay the same.
-import { credit } from './rates';
+import { credit } from './economy';
 import { DAWN } from './content/dawn';
 import { FIGHTS, REGIONS, type Currency, type RegionId } from './defs';
 import { asphaltMult, bal, cleared, earn, log, rentPerSec, spend, topFight } from './economy';
-import { rand } from './rng';
+import { rand } from './state';
 import type { GameState } from './state';
 import { seedPusher, type PusherField } from './pusher';
 export type { PusherField } from './pusher';

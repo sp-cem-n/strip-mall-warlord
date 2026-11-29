@@ -8,7 +8,7 @@ import * as F from '../art/frames';
 import { buttonFrame, ICONS, panelFrame } from '../art/frames';
 import { facade, GHOSTS, scaffold, type Material } from '../art/storefronts';
 import { titleSign } from '../art/sign';
-import { starsTile } from '../art/logos';
+import { starsTile } from '../art/sign';
 import barLogo from '../art/bar-logo.png';
 import fzBase from '../art/fz-base.png';
 import fzFun from '../art/fz-fun.png';

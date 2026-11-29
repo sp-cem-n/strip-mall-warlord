@@ -1,6 +1,6 @@
 // The Off-Ramp's Foosball (the table from your end, first to five) and Bar Trivia (a countertop touchscreen, five questions), at 280x176.
 import { C } from '../art/palette';
-import { backBar } from './barscene';
+import { backBar, clamp } from './barscene';
 import { type Game, type Pen } from './machines';
 
 // ---- Foosball: rows from the top are their goalie, your forwards, their forwards, your goalie. Move to slide your rods, click to shoot. ----
@@ -11,7 +11,6 @@ const ROWS = [
   { y: 90, red: false, xs: [27, 51] },
 ];
 const MOUTH = [27, 51];
-const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 // 2.5D at 280x176: the far end (their goal) is narrower; the near rods are bigger. Logic stays in flat table units (78 x 100).
 const S = 2.7; // screen pixels per table unit at the near end
 const T = (x: number, y: number) => {

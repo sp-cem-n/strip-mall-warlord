@@ -9,7 +9,7 @@ import { exportCode, importCode, old, saveGame } from '../game/save';
 import { HOW, STORY } from '../game/content/copy';
 import { bootURL } from './art';
 import { fmt, fmtTime } from './format';
-import { Speaker } from './Speaker';
+import { Speaker } from './Pylon';
 
 const where = (r: 0 | 1) => (app.s.crews[r].frontier >= FIGHTS[r].length ? `${REGIONS[r].name}, all of it` : fightLabel(r, app.s.crews[r].at));
 

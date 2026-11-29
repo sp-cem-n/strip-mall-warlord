@@ -49,3 +49,10 @@ export function led(p: Pen, s: string, x: number, y: number, c = C.red, k = 2) {
   p.rect(x, y, s.length * 4 * k + 2 * k, 7 * k, C.ink);
   p.text(s, x + k, y + k, c, k);
 }
+
+export const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+// 0 -> 1 -> 0 over one period
+export const tri = (t: number, period: number) => {
+  const x = (t / period) % 1;
+  return x < 0.5 ? x * 2 : 2 - x * 2;
+};

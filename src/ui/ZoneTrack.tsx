@@ -20,6 +20,14 @@ export function ZoneTrack({ r }: { r: RegionId }) {
   const c = s.crews[r];
   const cur = CURRENCY_SHORT[REGIONS[r].trainIn];
   const price = (z: number) => patrolPrice(s, r, z);
+  const lots = REGIONS[r].lots;
+  // a finished road is one line, not a row of signs that all say Captured
+  if (c.frontier >= FIGHTS[r].length)
+    return (
+      <div class="zones-done" {...tip(`All ${lots.length} lots captured`, lots.map((z) => z.name).join(', ') + '.', 'Step back with ◂ to rematch any fight, bosses too.')}>
+        All {lots.length} lots captured <span class="dim">· ◂ ▸ for rematches</span>
+      </div>
+    );
   return (
     <div class={`zones${REGIONS[r].lots.length > 6 ? ' many' : ''}`} style={{ '--half': Math.ceil(REGIONS[r].lots.length / 2) }}>
       {REGIONS[r].lots.map((z, i) => {

@@ -5,7 +5,7 @@ import { collectFind, fightRate } from './sim';
 import { LANDMARKS, buyLandmark, landmarkCost, landmarkOpen } from './sinks';
 import type { GameState } from './state';
 import { GRAPEVINE, QUIZ, spendSlips, MACHINE, PINBALL_TOP, SHUFFLE_TOP, buffOn, buyPerk, endPlay, perkPrice, pokerQ, postScore, postShuffle, shelfOf, startPlay, type MachineId } from './room';
-import { rand } from './rng';
+import { rand } from './state';
 
 const PATROL_SAVE = 4; // the bot saves for a patrol that costs under this many training levels
 

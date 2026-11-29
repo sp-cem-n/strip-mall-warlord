@@ -1,6 +1,7 @@
 // Shuffleboard, 2.5D at 280x176: a long table seen down the lane to the bar's back wall. Pucks slide, slow, and knock each other.
 // You throw blue; the house player throws red every third puck and goes after your best one.
 // Only your pucks score. Aim with the mouse, A/D or the arrows; hold and release (or Space) for power.
+import { clamp, tri } from './barscene';
 import { C } from '../art/palette';
 import { SHUFFLE_TOP } from '../game/room';
 import { circle, type Game, type Pen } from './machines';
@@ -11,11 +12,6 @@ const ZONES: [number, number, number][] = [[0, 7, 4], [7, 21, 3], [21, 35, 2], [
 const R = 2.6; // puck radius
 const DECEL = 95; // table units / s^2 (the sand)
 const VMAX = Math.sqrt(2 * DECEL * (NEAR + 6));
-const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
-const tri = (t: number, period: number) => {
-  const x = (t / period) % 1;
-  return x < 0.5 ? x * 2 : 2 - x * 2;
-};
 export const zoneOf = (y: number) => (y < -R ? -1 : ZONES.find(([a, b]) => y >= a && y < b)?.[2] ?? 0);
 
 interface Puck { x: number; y: number; vx: number; vy: number; red: boolean; live: boolean }

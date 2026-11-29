@@ -1,5 +1,5 @@
 import { BATTLERS, BOSS_PAY, FIGHTS, OFFLINE_CAP_SECONDS, RALLY_SECONDS, REGIONS, RETRY_AFTER, SHOPS, SHOP_LIST, STEP, WALK_IN_SECONDS, WALKIN_EVERY, WALKIN_LUCK, WALKIN_STAYS, WALKIN_TICKETS, WALKIN_WINS, type FightDef, type RegionId } from './defs';
-import { pick, rand } from './rng';
+import { pick, rand } from './state';
 import { DAWN } from './content/dawn';
 import { lossReason, startBattle, stepBattle } from './battle';
 import { asphaltMult, autoCovers, available, currencyOf, dawned, earn, fightOf, leased, log, rentPerSec, smokeBreak, topFight } from './economy';

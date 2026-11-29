@@ -3,14 +3,10 @@
 // The rules and what each pays are unchanged; only the screens moved to 2.5D.
 import { C } from '../art/palette';
 import { BUFFS, type BuffKind } from '../game/room';
-import { cabinet, led, oval, zoom } from './barscene';
+import { cabinet, led, oval, tri, zoom } from './barscene';
 import { Sketch } from './sketch';
 import { type Game, type Pen } from './machines';
 
-const tri = (t: number, period: number) => {
-  const x = (t / period) % 1;
-  return x < 0.5 ? x * 2 : 2 - x * 2;
-};
 
 // ---- Whac-a-Shoplifter: a brick slab of nine holes, three rows deep; bonk the thieves, not the shoppers ----
 const ROWS = [{ y: 96, k: 1.5, gap: 56 }, { y: 126, k: 2, gap: 68 }, { y: 162, k: 2.5, gap: 84 }];

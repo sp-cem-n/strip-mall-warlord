@@ -1,6 +1,6 @@
 // The arcade's mini-games. Each one runs inside its cabinet's screen at art scale and reports a quality q (0..1)
 // when it's over; the payout itself is game/room.ts's job, so Attract Mode and the bot pay the same way.
-import { glyph } from '../art/font';
+import { glyph } from '../art/grid';
 import { C, HEX } from '../art/palette';
 import { foos, foosIdle, trivia, triviaIdle } from './bargames';
 import { BAR_HOUSE, type BuffKind, type MachineId, type PusherField } from '../game/room';
