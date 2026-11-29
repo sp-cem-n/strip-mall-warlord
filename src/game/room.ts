@@ -150,8 +150,8 @@ export const MACHINES: MachineDef[] = [
     },
   },
   {
-    id: 'tabs', region: 1, name: 'Pull-Tabs', blurb: 'Three tickets from the box. Pull every tab; three alike pays.', needs: DAWN.needsOffRamp, unlock: offRamp, cost: rentCost(6, 1), secs: 8,
-    pay: (s, q) => (q >= 1 ? { cash: bypassRent(s) * 60, big: true, text: 'Three sevens. The bartender checks it twice.' } : q > 0 ? { equity: winPay(s, 1) * 2 * q, text: 'A winner.' } : { text: 'Blanks. Into the bucket.' }),
+    id: 'tabs', region: 1, name: 'Pull-Tabs', blurb: 'A BIG RIG BUCKS ticket from the jar. Pull all five tabs; three alike in a row pays.', needs: DAWN.needsOffRamp, unlock: offRamp, cost: rentCost(6, 1), secs: 8,
+    pay: (s, q) => (q >= 1 ? { cash: bypassRent(s) * 60, big: true, text: 'A top line. The bartender checks it twice.' } : q > 0 ? { equity: winPay(s, 1) * 2 * q, text: 'A winner.' } : { text: 'Blanks. Into the bucket.' }),
   },
   {
     id: 'pool', region: 1, name: 'Pool', blurb: 'Drag back from the cue ball. Six shots.', needs: DAWN.needsExit14, unlock: or((s) => cleared(s, 1, 0, REGIONS[1].lots[0].fights)), cost: rentCost(20, 1), secs: 45,

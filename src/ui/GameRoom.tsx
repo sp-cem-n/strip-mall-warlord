@@ -57,7 +57,7 @@ const ROOMS: { art: string; spots: Spot[] }[] = [
 const WHAT: Record<MachineId, string> = {
   pusher: 'a glass-front coin pusher', whac: 'a mallet cabinet', skee: 'a nine-ball alley', claw: 'a glass claw case', pinball: 'a pinball table', cyclone: 'a carnival light box',
   darts: 'a bristle board on the wall', pool: 'a coin-op bar table', poker: 'a bartop poker machine', foos: 'a foosball table', shuffle: 'a table shuffleboard', trivia: 'the TV over the bar',
-  tabs: 'a cardboard box on the bar', blackjack: 'a bar felt and a shoe', fairway: 'an upright trackball golf cabinet',
+  tabs: 'a jar of tickets on the bar', blackjack: 'a bar felt and a shoe', fairway: 'an upright trackball golf cabinet',
 };
 const PAYS: Partial<Record<MachineId, string>> = { pinball: 'Pays tickets and Goodwill, both by the score. Beat a house score for +6% Goodwill a win, for good.', pusher: 'Pays tickets. The Rent Check going over the edge is the rare cash jackpot.', claw: 'Pays a toy from the case. Toys help the crew for a while.', cyclone: 'Pays tickets. The jackpot grows until somebody hits it.' };
 const paysOf = (m: MachineDef) => PAYS[m.id] ?? DAWN.pays[m.id as keyof typeof DAWN.pays] ?? (m.region ? DAWN.pays.room : 'Pays tickets for the prize counter.');
@@ -271,7 +271,7 @@ function Machine({ m, last }: { m: MachineDef; last: string }) {
         rs.until = performance.now();
         return;
       }
-      if (game.current?.key && (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === ' ' || e.key === 'ArrowUp' || 'aAdDwWhHsSpP123'.includes(e.key))) {
+      if (game.current?.key && (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === ' ' || e.key === 'ArrowUp' || 'aAdDwWhHsSpP12345'.includes(e.key))) {
         if (e.repeat) return e.preventDefault();
         e.preventDefault();
         game.current.key(e.key, e.type === 'keydown');

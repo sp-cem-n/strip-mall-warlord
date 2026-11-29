@@ -4,6 +4,7 @@ import { C } from '../art/palette';
 import { BJ_Q } from '../game/room';
 import { backBar, clamp, oval, tri, zoom } from './barscene';
 import { type Game, type Pen } from './machines';
+import { Sketch } from './sketch';
 
 // a suit pip, 5 rows: diamond, heart, club, spade
 export function pip(p: Pen, suit: number, cx: number, cy: number, c: number) {
@@ -12,36 +13,100 @@ export function pip(p: Pen, suit: number, cx: number, cy: number, c: number) {
 }
 
 
-// ---- Pull-Tabs: three tickets, three windows each. Three of a kind in a ticket wins it. ----
-const SYMS = ['7', 'BAR', 'CHRY', 'BELL', 'X'];
-const SYM_PAY = [1, 0.6, 0.4, 0.3, 0]; // share of a perfect play
+// ---- Pull-Tabs: one BIG RIG BUCKS ticket from the jar. Five perforated tabs on the back, three symbols under each;
+// three alike in a row pays the line on the key. Three of the rows are live draws (the house odds below), two are blanks.
+type Sym = 'truck' | 'seven' | 'bell' | 'shoe' | 'bar' | 'cherry';
+const KEY: [Sym, string][] = [['truck', '$100'], ['seven', '$50'], ['bell', '$10'], ['shoe', '$5'], ['bar', '$2'], ['cherry', '$1']];
+// a live row: [chance, symbol, share of a perfect play]; the rest of the time it misses
+const ODDS: [number, Sym, number][] = [[0.01, 'truck', 1], [0.03, 'seven', 1], [0.08, 'bell', 0.6], [0.06, 'shoe', 0.4], [0.06, 'bar', 0.4], [0.16, 'cherry', 0.3]];
+const SYMS = KEY.map(([k]) => k);
+const symArt: Record<Sym, (d: Sketch, x: number, y: number) => void> = {
+  cherry: (d, x, y) => {
+    d.line(x + 3, y + 6, x + 7, y + 1, C.forest).line(x + 9, y + 6, x + 7, y + 1, C.forest).poly([[x + 7, y + 1], [x + 11, y], [x + 10, y + 3]], C.green);
+    d.ell(x + 3, y + 8, 2.5, 2.5, C.red, C.brick).ell(x + 9, y + 8, 2.5, 2.5, C.red, C.brick).px(x + 2, y + 7, C.paper).px(x + 8, y + 7, C.paper);
+  },
+  bell: (d, x, y) => {
+    d.poly([[x + 6, y + 1], [x + 9, y + 3], [x + 10, y + 9], [x + 2, y + 9], [x + 3, y + 3]], C.sodium, C.tan);
+    d.rect(x + 1, y + 9, 10, 1, C.tan).rect(x + 5, y + 10, 2, 2, C.umber).px(x + 5, y + 3, C.sodiumLight).px(x + 4, y + 5, C.sodiumLight);
+  },
+  bar: (d, x, y) => void d.rect(x, y + 3, 12, 6, C.ink).text('BAR', x, y + 4, C.paper),
+  // a compact seven: it stays inside its own row on the key
+  seven: (d, x, y) => void d.rect(x + 2, y + 2, 8, 2, C.red).poly([[x + 10, y + 2], [x + 10, y + 4], [x + 6, y + 10], [x + 4, y + 10], [x + 8, y + 4]], C.red).px(x + 2, y + 2, C.neon),
+  shoe: (d, x, y) => {
+    d.ell(x + 6, y + 6, 5, 5, C.stone).ell(x + 6, y + 5, 2.5, 3, C.paper).rect(x + 3, y + 1, 6, 5, C.paper);
+    d.px(x + 1, y + 6, C.ink).px(x + 10, y + 6, C.ink);
+  },
+  truck: (d, x, y) => {
+    d.rect(x, y + 3, 8, 6, C.bone, C.concrete).rect(x + 8, y + 4, 4, 5, C.red, C.brick).rect(x + 9, y + 5, 2, 2, C.blue);
+    d.rect(x + 7, y + 1, 1, 3, C.stone).ell(x + 2, y + 10, 1.5, 1.5, C.ink).ell(x + 9, y + 10, 1.5, 1.5, C.ink);
+  },
+};
+const BACK = { x: 162, y: 36, w: 64 }; // the ticket's back, where the tabs are
+const tabY = (i: number) => BACK.y + 15 + i * 22;
 export function pullTabs(): Game {
-  // the house prints a few winners per box; most are blanks
-  const tickets = [0, 1, 2].map(() => {
-    const r = Math.random();
-    if (r < 0.04) return [0, 0, 0];
-    if (r < 0.12) return [1, 1, 1];
-    if (r < 0.24) return [2, 2, 2];
-    if (r < 0.4) return [3, 3, 3];
-    const a = Math.floor(Math.random() * 5);
-    let b = Math.floor(Math.random() * 5);
-    if (b === a) b = (b + 1) % 5;
-    return [a, b, Math.floor(Math.random() * 5)].sort(() => Math.random() - 0.5);
+  const live = new Set<number>();
+  while (live.size < 3) live.add(Math.floor(Math.random() * 5));
+  const miss = (): Sym[] => {
+    const a = Math.floor(Math.random() * 6);
+    const b = (a + 1 + Math.floor(Math.random() * 5)) % 6;
+    return [SYMS[a], SYMS[b], SYMS[Math.floor(Math.random() * 6)]].sort(() => Math.random() - 0.5);
+  };
+  const rows = [0, 1, 2, 3, 4].map((i) => {
+    if (!live.has(i)) return { syms: miss(), q: 0 };
+    let r = Math.random();
+    for (const [p, sym, q] of ODDS) if ((r -= p) < 0) return { syms: [sym, sym, sym], q };
+    return { syms: miss(), q: 0 };
   });
-  const open = tickets.map(() => [false, false, false]);
-  let end = -1, msg = 'PULL A TAB', won = 0;
-  const done = () => open.every((t) => t.every(Boolean));
-  const pull = (ti: number) => {
-    const w = open[ti].indexOf(false);
-    if (w < 0) return;
-    open[ti][w] = true;
-    if (open[ti].every(Boolean)) {
-      const [a, b, c] = tickets[ti];
-      const hit = a === b && b === c;
-      won += hit ? SYM_PAY[a] : 0;
-      msg = hit ? `${SYMS[a]} ${SYMS[a]} ${SYMS[a]}!` : 'NOTHING';
+  const open = [false, false, false, false, false];
+  let end = -1, msg = 'PULL A TAB', line = '', won = 0;
+  const hit = (i: number) => open[i] && rows[i].q > 0;
+  const pull = (i: number) => {
+    if (i < 0 || open[i]) return;
+    open[i] = true;
+    if (rows[i].q) {
+      won += rows[i].q;
+      const sym = rows[i].syms[0];
+      line = `${sym === 'cherry' ? 'CHERRIES' : sym.toUpperCase()} X3  ${KEY.find(([k]) => k === sym)![1]}!`;
     }
-    if (done()) ((end = 0), (g.q = clamp(won, 0, 1)), (g.label = won > 0 ? 'WINNER' : 'NO LUCK'));
+    const left = open.filter((o) => !o).length;
+    msg = left === 1 ? '1 TAB LEFT' : `${left} TABS LEFT`;
+    if (open.every(Boolean)) ((end = 0), (g.q = clamp(won, 0, 1)), (g.label = won > 0 ? 'WINNER' : 'NO LUCK'));
+  };
+  const front = (d: Sketch, x: number, y: number, w = 88, h = 124) => {
+    d.rect(x + 2, y + 2, w, h, C.ink).rect(x, y, w, h, C.paper, C.ink).rect(x + 2, y + 2, w - 4, 30, C.red);
+    d.ditherPoly([[x + 2, y + 2], [x + w - 2, y + 2], [x + w - 2, y + 32], [x + 2, y + 32]], C.brick, 0, true);
+    d.ctext('BIG RIG', x + w / 2, y + 4, C.sodiumLight, 2, C.ink).ctext('BUCKS', x + w / 2, y + 16, C.paper, 2, C.ink);
+    symArt.truck(d, x + 4, y + 18);
+    symArt.truck(d, x + w - 16, y + 18);
+    d.ctext('168 WINNERS', x + w / 2, y + 35, C.ink).rect(x + 4, y + 42, w - 8, 1, C.ink);
+    const lit = new Set(rows.filter((_, i) => hit(i)).map((r) => r.syms[0]));
+    KEY.forEach(([sym, prize], i) => {
+      const yy = y + 46 + i * 10;
+      for (let k = 0; k < 3; k++) symArt[sym](d, x + 6 + k * 13, yy - 1);
+      d.text(prize, x + w - 6 - prize.length * 4, yy + 3, i < 2 ? C.red : C.ink);
+      if (i < KEY.length - 1) d.dots(x + 6, yy + 10, x + w - 6, yy + 10, C.bone, 2);
+      if (lit.has(sym)) d.rect(x + 2, yy - 2, w - 4, 12, null, C.red);
+    });
+    d.ctext('3 IN A ROW PAYS', x + w / 2, y + h - 16, C.brick).ctext("DALE CAN'T PLAY", x + w / 2, y + h - 8, C.concrete);
+  };
+  const back = (d: Sketch) => {
+    const { x, y, w } = BACK, h = 128;
+    d.rect(x + 2, y + 2, w, h, C.ink).rect(x, y, w, h, C.sodiumLight, C.ink).rect(x + 2, y + 2, w - 4, 9, C.red).ctext('PULL TABS', x + w / 2, y + 4, C.paper);
+    for (let i = 0; i < 5; i++) {
+      const wx = x + 5, wy = tabY(i), ww = w - 10;
+      if (open[i]) {
+        d.rect(wx, wy, ww, 18, C.paper, C.ink);
+        rows[i].syms.forEach((sym, k) => symArt[sym](d, wx + 5 + k * 15, wy + 3));
+        // the peeled tab, folded up over the window's top edge
+        d.poly([[wx, wy], [wx + ww, wy], [wx + ww - 2, wy - 5], [wx + 2, wy - 5]], C.teal, C.ink).line(wx + 3, wy - 2, wx + ww - 3, wy - 2, C.mint);
+        if (hit(i)) d.ell(wx + ww / 2, wy + 9, ww / 2 + 3, 12, null, C.red).ell(wx + ww / 2, wy + 9, ww / 2 + 2, 11, null, C.red);
+      } else {
+        d.rect(wx, wy, ww, 18, C.teal, C.ink);
+        for (let k = 0; k < ww - 2; k += 3) d.px(wx + 1 + k, wy + 1, C.mint).px(wx + 1 + k, wy + 16, C.navy);
+        d.ctext('PULL', wx + ww / 2, wy + 7, C.paper).rect(wx + ww - 6, wy + 6, 4, 6, C.mint);
+      }
+    }
+    d.ctext('FORM 1997-B', x + w / 2, y + h - 7, C.tan);
   };
   const g: Game = {
     over: false, q: 0,
@@ -49,46 +114,30 @@ export function pullTabs(): Game {
       if (end >= 0 && (end += dt) > 1.6) g.over = true;
     },
     draw(p) {
+      const d = new Sketch(p, 1);
       backBar(p);
-      // the box, flaps up, and the bucket for the blanks
-      p.rect(10, 92, 74, 66, C.ink).rect(12, 94, 70, 62, C.tan).rect(12, 94, 70, 6, C.umber);
-      p.rect(14, 80, 6, 16, C.tan).rect(74, 82, 6, 14, C.tan);
-      for (let k = 0; k < 10; k++) p.rect(18 + k * 6, 90, 4, 6, C.sodiumLight);
-      p.rect(18, 106, 58, 40, C.paper);
-      p.text('PULL TABS', 29, 110, C.red), p.text('3 ALIKE', 33, 120, C.ink), p.text('PAYS', 39, 128, C.ink), p.text('777 TOP', 33, 137, C.red);
-      p.rect(242, 128, 28, 34, C.ink).rect(244, 130, 24, 30, C.concrete).rect(244, 130, 24, 2, C.stone);
-      const blanks = open.filter((t, ti) => t.every(Boolean) && !(tickets[ti][0] === tickets[ti][1] && tickets[ti][1] === tickets[ti][2])).length;
-      for (let k = 0; k < blanks * 2; k++) p.rect(247 + k * 3, 122 + (k % 2) * 3, 2, 9, C.sodiumLight);
-      tickets.forEach((t, ti) => {
-        const x = 94 + ti * 48, y = 70 + ti * 2;
-        p.rect(x + 2, y + 2, 42, 96, C.ink).rect(x, y, 42, 96, C.ink).rect(x + 1, y + 1, 40, 94, C.sodiumLight);
-        p.rect(x + 1, y + 1, 40, 11, C.red);
-        p.text('LUCKY 7', x + 7, y + 4, C.paper);
-        t.forEach((sym, w) => {
-          const wy = y + 16 + w * 26;
-          p.rect(x + 4, wy, 34, 22, C.ink);
-          if (open[ti][w]) {
-            p.rect(x + 5, wy + 1, 32, 20, C.paper);
-            const name = SYMS[sym], k = name.length > 2 ? 1 : 2;
-            p.text(name, x + 21 - Math.floor((name.length * 4 * k - k) / 2), wy + (k === 2 ? 6 : 8), sym === 0 ? C.red : sym === 4 ? C.stone : C.ink, k);
-          } else {
-            p.rect(x + 5, wy + 1, 32, 20, C.teal);
-            for (let k = 0; k < 8; k++) p.rect(x + 6 + k * 4, wy + 1, 2, 1, C.mint);
-            p.text('PULL', x + 13, wy + 9, C.paper);
-          }
-        });
-      });
-      p.rect(0, p.h - 9, p.w, 9, C.ink).center(end >= 0 ? (g.label ?? '') : msg, p.h - 7, end >= 0 && won > 0 ? C.sodiumLight : C.bone);
+      // the jar of folded tickets
+      d.rect(8, 84, 44, 70, C.ink).rect(10, 86, 40, 66, C.night);
+      for (let k = 0; k < 40; k++) d.rect(12 + ((k * 7) % 34), 110 + ((k * 5) % 40), 5, 3, k % 3 ? C.sodiumLight : C.red).px(12 + ((k * 7) % 34), 110 + ((k * 5) % 40), C.paper);
+      d.rect(10, 86, 2, 66, C.stone).rect(6, 80, 52, 6, C.concrete, C.ink).rect(16, 74, 32, 7, C.sodiumLight, C.ink).ctext('TABS $1', 32, 75, C.ink);
+      front(d, 64, 38);
+      back(d);
+      // the bucket: every pulled tab goes in
+      d.ctext('BLANKS', 253, 122, C.stone).rect(236, 128, 34, 36, C.ink).rect(238, 130, 30, 32, C.concrete).rect(238, 130, 30, 2, C.stone);
+      open.forEach((o, k) => o && d.rect(241 + k * 5, 127 + (k % 2) * 3, 4, 10, C.sodiumLight, C.tan));
+      if (line) d.rect(8, 8, 120, 14, C.ink).ctext(line, 68, 12, C.sodiumLight);
+      p.rect(0, p.h - 10, p.w, 10, C.ink).center(end >= 0 ? (g.label ?? '') : msg, p.h - 8, end >= 0 && won > 0 ? C.sodiumLight : C.bone);
     },
-    down(x) {
+    down(x, y) {
       if (end >= 0) return;
-      pull(clamp(Math.floor((x - 94) / 48), 0, 2));
+      const i = x >= BACK.x && x < BACK.x + BACK.w ? [0, 1, 2, 3, 4].find((k) => y >= tabY(k) - 2 && y < tabY(k) + 20) : undefined;
+      pull(i !== undefined && !open[i] ? i : open.indexOf(false));
     },
     up() {},
     key(k, down) {
       if (!down || end >= 0) return;
-      if (k === ' ') pull(open.findIndex((t) => t.includes(false)));
-      if (k === '1' || k === '2' || k === '3') pull(Number(k) - 1);
+      if (k === ' ') pull(open.indexOf(false));
+      if ('12345'.includes(k) && k.length === 1) pull(Number(k) - 1);
     },
   };
   return g;

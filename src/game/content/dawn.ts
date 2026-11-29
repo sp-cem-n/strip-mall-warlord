@@ -42,7 +42,7 @@ export const DAWN = {
     poker: 'Pays rumor slips for the Grapevine: a full house is 3. No Equity, no cash.',
     trivia: 'Pays a timed boost: three right is +10% Equity per win, five is +25%.',
     darts: 'Pays Equity. Three in the bull with a full pot pays cash.',
-    tabs: 'Pays Equity on a winner. Three sevens pays cash.',
+    tabs: 'Pays Equity on a winner. Three rigs or three sevens pays cash.',
     blackjack: 'Pays Equity; a double or a split wins twice. A natural blackjack pays cash.',
     shuffle: 'Pays Equity. Beat a house score on the board for Equity per win.',
   },
