@@ -26,6 +26,6 @@ Audio is synthesized with WebAudio in `src/ui/audio.ts` (no sound files). It sta
 `.github/workflows/deploy.yml` builds `main` at the site root, and every `v*` tag under `/vX.Y/` (each with its own save). Pushing a tag re-runs the deploy on `main` (the `github-pages` environment only accepts `main`), which rebuilds every tagged version. Local equivalent: `npm run build:pages`.
 
 ## Screenshots
-`npm run build && npx vite preview &` then `node scripts/screenshots.mjs`, which needs `npx playwright install chromium` once. Output goes to `screenshots/v7/` (`OUT=` to change); v0.6's are in `screenshots/v6/`.
+`npm run build && npx vite preview &` then `node scripts/screenshots.mjs`, which needs `npx playwright install chromium` once. Output goes to `screenshots/v9/` (`OUT=` to change), which git ignores.
 
 Live: https://sp-cem-n.github.io/strip-mall-warlord/ (older builds: `/v0.1/` … `/v0.6/`)
