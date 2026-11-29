@@ -3,7 +3,7 @@ import { pick, rand } from './rng';
 import { DAWN } from './content/dawn';
 import { lossReason, startBattle, stepBattle } from './battle';
 import { asphaltMult, autoCovers, available, currencyOf, dawned, earn, fightOf, leased, log, rentPerSec, smokeBreak, topFight } from './economy';
-import { BLITZ_WALKIN, tickSinks } from './sinks';
+import { AD, tickSinks } from './sinks';
 import type { Battle, GameState } from './state';
 import { boardBonus, buffOn, perk, tickRoom } from './room';
 import { fmt } from '../ui/format';
@@ -142,7 +142,7 @@ function walkIns(s: GameState) {
     return;
   }
   if ((s.findClock -= STEP) > 0) return;
-  const ads = Math.max(0, 1 - BLITZ_WALKIN * Object.values(s.blitz).reduce((a, n) => a + n, 0));
+  const ads = Math.max(0, 1 - AD.walkin * s.ads);
   s.findClock = ((s.view === 0 ? perk(s, 'walkins') : perk(s, 'bpBell')) ? 75 : WALKIN_EVERY) * Math.max(0.5, ads);
   const shops = leased(s, s.view).filter((sh) => onScreen.has(sh.id) && sh.walkins.length);
   if (!shops.length) return;

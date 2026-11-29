@@ -3,7 +3,7 @@ import { BATTLERS, EARLY_PAVE, FIGHTS, PATROL_WINS, GOODWILL_PER_EQUITY, MAX_SLO
 import { auras, enemyLineup, startBattle, statsOf, stepBattle } from '../src/game/battle';
 import { advance, hearHimOut, strangerHere, topFight, asphaltGain, PAVE_ASPHALT, fieldFull, autoCovers, buyPatrol, buySlot, convert, curb, forLease, lease, lineupOf, newGame, patrolBlock, powerLevel, rentPerSec, patrolPrice, pave, renovate, renovateCost, joined, roster, sinkHpBonus, sinkStatMult, slotsOf, slotsUsed, tierOf, toggleField, train, trainCost, view } from '../src/game/economy';
 import { loadGame, old, saveGame } from '../src/game/save';
-import { blitzCost, buyBlitz, buyLandmark, consultOpen, hireConsultant, landmarkCost } from '../src/game/sinks';
+import { adCost, buyAd, buyLandmark, consultOpen, hireConsultant, landmarkCost } from '../src/game/sinks';
 import { collectFind, fightRate, onScreen, simulateAway, step } from '../src/game/sim';
 import { CREW_LOOKS, ENEMY_LOOKS } from '../src/art/people';
 import type { GameState } from '../src/game/state';
@@ -518,11 +518,11 @@ check('advance stops at the frontier', advance(s, 0, 1) === null && advance(s, 0
   check('a water tower adds crew HP on Route 9', buyLandmark(t, 'tower') === null && sinkHpBonus(t) === 0.03);
   check('a neon pylon adds Route 9 stats only', buyLandmark(t, 'pylon') === null && sinkStatMult(t, 0) === 1.04 && sinkStatMult(t, 1) === 1);
   const before = rentPerSec(t, 0);
-  check('a radio spot adds +1.5% rent and costs half again for the reprint', (() => {
-    const p1 = blitzCost(t, 'radio');
-    buyBlitz(t, 'radio');
+  check('the ad buy adds +2% rent and costs half again for the reprint', (() => {
+    const p1 = adCost(t);
+    buyAd(t);
     const up = rentPerSec(t, 0) / before;
-    return Math.abs(up - (1.03 + 0.015) / 1.03) < 1e-9 && Math.abs(blitzCost(t, 'radio') / p1 - 1.5 * up) < 0.01;
+    return Math.abs(up - (1.03 + 0.02) / 1.03) < 1e-9 && Math.abs(adCost(t) / p1 - 1.5 * up) < 0.01;
   })());
   t.bypass = true;
   check('after dawn, a captured lot sells a consultant', consultOpen(t, 0, 0) && hireConsultant(t, 0, 0) === null && !consultOpen(t, 0, 0) && !autoCovers(t, 0, 0));

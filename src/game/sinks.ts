@@ -1,4 +1,4 @@
-// Plaza buys: consultants, landmarks and ad blitzes. Prices are minutes of that road's rent; the buffs live in economy.ts.
+// Plaza buys: consultants, landmarks and the ad buy. Prices are minutes of that road's rent; the buffs live in economy.ts.
 // The official balance bot does not buy these, so Route 9 pacing stays on the fights.
 import { REGIONS, SHOP_LIST, STEP, type RegionId } from './defs';
 import { lotsTaken, log, rentPerSec, renovate, renovateCost, spend } from './economy';
@@ -49,24 +49,17 @@ export function buyLandmark(s: GameState, id: LandmarkId): string | null {
   return null;
 }
 
-// Ad blitzes: each run is a permanent bump to Route 9 rent and walk-ins, and the reprint costs half again as much.
-export const BLITZ = [
-  { id: 'radio', name: 'Radio spot', after: 1, minutes: 15, rent: 0.015 },
-  { id: 'paper', name: 'Newspaper insert', after: 2, minutes: 30, rent: 0.02 },
-  { id: 'banner', name: 'Grand-opening banner', after: 3, minutes: 50, rent: 0.03 },
-] as const;
-export const BLITZ_WALKIN = 0.04; // each run brings walk-ins this much sooner
-export type BlitzId = (typeof BLITZ)[number]['id'];
-export const blitzLevel = (s: GameState, id: BlitzId) => s.blitz[id] ?? 0;
-export const blitzOpen = (s: GameState, id: BlitzId) => lotsTaken(s, 0) >= BLITZ.find((x) => x.id === id)!.after;
-export const blitzCost = (s: GameState, id: BlitzId) => Math.round(rentMinutes(s, 0, BLITZ.find((x) => x.id === id)!.minutes) * 1.5 ** blitzLevel(s, id));
+// The ad buy: each run is a permanent bump to Route 9 rent and brings walk-ins sooner; the reprint costs half again as much.
+export const AD = { after: 1, minutes: 20, rent: 0.02, walkin: 0.04 } as const;
+export const adOpen = (s: GameState) => lotsTaken(s, 0) >= AD.after;
+export const adCost = (s: GameState) => Math.round(rentMinutes(s, 0, AD.minutes) * 1.5 ** s.ads);
 
-export function buyBlitz(s: GameState, id: BlitzId): string | null {
-  if (!blitzOpen(s, id)) return 'Not available';
-  const err = spend(s, 0, 'cash', blitzCost(s, id));
+export function buyAd(s: GameState): string | null {
+  if (!adOpen(s)) return 'Not available';
+  const err = spend(s, 0, 'cash', adCost(s));
   if (err) return err;
-  s.blitz[id] = blitzLevel(s, id) + 1;
-  log(s, 0, `${BLITZ.find((x) => x.id === id)!.name}, run ${s.blitz[id]}.`, 'info');
+  s.ads += 1;
+  log(s, 0, `Ran the ad again, run ${s.ads}.`, 'info');
   return null;
 }
 

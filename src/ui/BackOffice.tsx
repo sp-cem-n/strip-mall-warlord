@@ -4,14 +4,12 @@ import { app, tip, toast } from '../app';
 import { BATTLERS, CURRENCY_SHORT, GOODWILL_PER_EQUITY, REGIONS, ROLES, TRAIN_STEP, type RegionId, type Role } from '../game/defs';
 import { convert, currencyOf, purse, roster, train, trainCost } from '../game/economy';
 import {
-  BLITZ,
-  BLITZ_WALKIN,
+  AD,
   CONSULT_DOES,
   LANDMARKS,
-  blitzCost,
-  blitzLevel,
-  blitzOpen,
-  buyBlitz,
+  adCost,
+  adOpen,
+  buyAd,
   buyLandmark,
   consultCost,
   consultOpen,
@@ -99,11 +97,7 @@ function Plaza({ r }: { r: RegionId }) {
       const next = d.buff * (n ? 0.5 : 1);
       items.push({ key: d.id, name: n ? `${d.name} · ${n + 1}` : d.name, does: `+${pct(next)} ${d.does}${n ? `, ${pct(landmarkBuff(s, d.id))} now` : ''}. ${d.art}`, cost: landmarkCost(s, d.id), buy: () => buyLandmark(s, d.id) });
     }
-    for (const d of BLITZ) {
-      if (!blitzOpen(s, d.id)) continue;
-      const lv = blitzLevel(s, d.id);
-      items.push({ key: d.id, name: lv ? `${d.name} · run ${lv + 1}` : d.name, does: `+${pct(d.rent)} Route 9 rent, walk-ins ${pct(BLITZ_WALKIN)} sooner. Stacks.`, cost: blitzCost(s, d.id), buy: () => buyBlitz(s, d.id) });
-    }
+    if (adOpen(s)) items.push({ key: 'ad', name: s.ads ? `Ad buy · run ${s.ads + 1}` : 'Ad buy', does: `+${pct(AD.rent)} Route 9 rent, walk-ins ${pct(AD.walkin)} sooner. Stacks.`, cost: adCost(s), buy: () => buyAd(s) });
   }
   const hired = s.consultants[r].map((z) => lots[z].short);
   if (!items.length && !hired.length) return null;

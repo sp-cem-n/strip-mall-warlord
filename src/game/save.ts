@@ -29,7 +29,9 @@ function fillIn(s: GameState): GameState {
   s.room.attracting = Array.isArray(att) ? att : att ? [att as Attracting] : [];
   s.consultants ??= [[], []];
   s.landmarks ??= [];
-  s.blitz ??= {};
+  const ad3 = (s as { blitz?: Record<string, number> }).blitz; // radio, paper and banner were one buy under three names
+  s.ads ??= ad3 ? Object.values(ad3).reduce((a, n) => a + n, 0) : 0;
+  delete (s as { blitz?: unknown }).blitz;
   s.paved ??= s.paves > 0 ? FIGHTS[0].length : 0; // every repave before this rule was a full clear
   for (const c of s.crews) {
     c.tries ??= 0;

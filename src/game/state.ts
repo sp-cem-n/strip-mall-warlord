@@ -110,5 +110,5 @@ export interface GameState {
   findClock: number;
   consultants: [number[], number[]]; // lots a consultant renovates, per region
   landmarks: string[]; // one entry per landmark put up; they stack
-  blitz: Record<string, number>;
+  ads: number; // runs of the ad buy
 }

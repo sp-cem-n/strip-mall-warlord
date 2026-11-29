@@ -1,7 +1,7 @@
 import { DAWN } from './content/dawn';
 import { enemyLineup, statsOf } from './battle';
 import { ASPHALT_BONUS, EARLY_PAVE, CURRENCY_NAME, type Currency, BATTLERS, FIGHTS, fightIndex, GOODWILL_PER_EQUITY, MAX_SLOTS, REGIONS, RENO_GROWTH, RENT_GROWTH, ROLES, SMOKE_BREAK_SECONDS, SHOPS, SLOT_PRICES, START_SLOTS, SHOP_LIST, START_CASH, TRAIN_BASE, TRAIN_GROWTH, type RegionId, type Role, type ShopDef, LOG_KEEP, MGMT_RENT, PATROL_WINS } from './defs';
-import { BLITZ, blitzLevel, landmarkBuff } from './sinks';
+import { AD, landmarkBuff } from './sinks';
 import type { Crew, GameState, LogLine, Track } from './state';
 import { newRoom, perk } from './room';
 import { credit } from './rates';
@@ -35,7 +35,7 @@ export function newGame(seed = Date.now() % 2147483647): GameState {
     findClock: 30,
     consultants: [[], []],
     landmarks: [],
-    blitz: {},
+    ads: 0,
   };
 }
 
@@ -89,7 +89,7 @@ export function hearHimOut(s: GameState) {
 }
 // Asphalt is Route 9's: +2% rent, stats and Goodwill each. The Bypass only gets Route 9 through Equity.
 // Plaza buys (sinks.ts) are Route 9's too: billboards and ad runs raise rent, pylons stats, water towers HP.
-export const sinkRentMult = (s: GameState) => 1 + landmarkBuff(s, 'billboard') + BLITZ.reduce((a, d) => a + d.rent * blitzLevel(s, d.id), 0);
+export const sinkRentMult = (s: GameState) => 1 + landmarkBuff(s, 'billboard') + AD.rent * s.ads;
 export const sinkStatMult = (s: GameState, r: RegionId) => (r === 0 ? 1 + landmarkBuff(s, 'pylon') : 1);
 export const sinkHpBonus = (s: GameState) => landmarkBuff(s, 'tower');
 export const asphaltMult = (s: GameState, r: RegionId) => (r === 0 ? 1 + ASPHALT_BONUS * s.asphalt : 1) * sinkStatMult(s, r);
