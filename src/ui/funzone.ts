@@ -1,9 +1,11 @@
 // The Fun Zone cabinets at 280x176, seen the way you stand at them: Whac-a-Shoplifter, Skee-Ball, the Claw and the Cyclone.
+// Skee, Claw and Cyclone follow Toad's mockups (minigames/arcade-03, -04, -06) shape for shape, through a Sketch.
 // The rules and what each pays are unchanged; only the screens moved to 2.5D.
 import { C } from '../art/palette';
 import { BUFFS, type BuffKind } from '../game/room';
 import { cabinet, led, oval, zoom } from './barscene';
-import { circle, type Game, type Pen } from './machines';
+import { Sketch } from './sketch';
+import { type Game, type Pen } from './machines';
 
 const tri = (t: number, period: number) => {
   const x = (t / period) % 1;
@@ -137,17 +139,17 @@ export function whac(): Game {
   return g;
 }
 
-// ---- Skee-Ball: the alley runs away from you up to the rings; the aim sways, hold for power, nine balls ----
-// The rules live in the old 78-wide board space (pts below); the screen projects it.
+// ---- Skee-Ball: down the lane to a tilted board, after Toad's mockup; the aim sways, hold for power, nine balls ----
+// The rules live in the old 78-wide board space (skeePts); the board projects it, so the rings you see are the rings that score.
 const RINGS: [number, number, number][] = [[39, 20, 50], [39, 24, 40], [39, 30, 30], [39, 36, 20], [39, 42, 10]];
 const skeePts = (x: number, y: number) => {
   if ((x < 12 || x > 66) && y < 14) return 100;
   for (const [cx, cy, v] of RINGS) if (Math.hypot(x - cx, (y - cy) * 1.3) < 4 + (50 - v) / 2.4) return v;
   return 0;
 };
-const BX = (x: number) => 140 + (x - 39) * 2.3, BY = (y: number) => 18 + y * 1.5;
-const LANE_TOP = 100, LANE_BOT = 168;
-const laneHalf = (y: number) => 34 + ((y - LANE_TOP) / (LANE_BOT - LANE_TOP)) * 40;
+const RING_C: Record<number, number> = { 10: C.blue, 20: C.violet, 30: C.teal, 40: C.red, 50: C.sodium };
+const BX = (x: number) => 160 + (x - 39) * 2, BY = (y: number) => 70 + (y - 42); // board space -> mockup space // board space -> mockup space
+const laneX = (x: number, y: number) => 160 + (x - 160) * (40 + ((y - 98) / 102) * 56) / 96; // lane-bottom x carried up to row y
 export function skee(): Game {
   let t = 0, balls = 9, score = 0, hold = -1, last = '', roll: { x: number; tx: number; ty: number; k: number } | null = null;
   const aimOf = () => 39 + Math.sin(t * 2.4) * 30;
@@ -164,60 +166,71 @@ export function skee(): Game {
         if (--balls <= 0) ((g.over = true), (g.score = score), (g.q = Math.min(1, score / 450)), (g.label = `${score} PTS`));
       }
     },
-    draw(p, now) {
-      cabinet(p, 'SKEE-BALL', now, C.ink, C.red);
-      // the target board, tipped back
-      p.rect(BX(2), BY(0), BX(76) - BX(2), BY(52) - BY(0), C.night);
-      p.rect(BX(2), BY(0), BX(76) - BX(2), 2, C.sodium);
-      for (const x of [BX(4), BX(66)]) (p.rect(x, BY(2), 20, 17, C.ink), p.rect(x + 2, BY(2) + 2, 16, 13, C.neon), p.text('100', x + 4, BY(2) + 6, C.paper));
+    draw(p) {
+      const a = new Sketch(p);
+      a.rect(0, 0, 320, 200, C.ink);
+      // the alley's side walls, paneled, running away to the board
+      a.poly([[0, 30], [100, 18], [118, 98], [100, 200], [0, 200]], C.umber).poly([[320, 30], [220, 18], [202, 98], [220, 200], [320, 200]], C.umber);
+      for (let k = 0; k < 170; k += 24) (a.line(0, 40 + k, 104, 26 + k * 0.5, C.brick), a.line(320, 40 + k, 216, 26 + k * 0.5, C.ink));
+      // the target board, tipped back, and its rings (outer first)
+      a.poly([[86, 12], [234, 12], [204, 98], [116, 98]], C.plum, C.ink);
       for (const [cx, cy, v] of [...RINGS].reverse()) {
-        const rr = 4 + (50 - v) / 2.4;
-        oval(p, BX(cx), BY(cy), rr * 2.3, (rr / 1.3) * 1.5, v >= 40 ? C.sodium : v >= 20 ? C.stone : C.concrete);
-        oval(p, BX(cx), BY(cy) + 1, rr * 2.3 - 3, (rr / 1.3) * 1.5 - 2, C.asphalt);
+        const rr = 4 + (50 - v) / 2.4, rx = rr * 2, ry = rr / 1.3;
+        a.ell(BX(cx), BY(cy) + 1, rx, ry, C.ink).ell(BX(cx), BY(cy), rx, ry, RING_C[v]);
       }
+      a.ell(BX(39), BY(20), 4, 2, C.ink);
       for (const [cx, cy, v] of RINGS) {
-        const rr = 4 + (50 - v) / 2.4;
-        p.text(String(v), BX(cx) - 4, BY(cy) + (v === 50 ? -2 : (rr / 1.3) * 1.5 - 7), C.bone);
+        const ry = (4 + (50 - v) / 2.4) / 1.3;
+        a.ctext(String(v), BX(cx), v === 50 ? BY(cy) - 9 : BY(cy) + ry - 7, C.paper);
       }
-      // the alley: maple planks narrowing away, with the hump at the far end
-      for (let y = LANE_TOP; y < LANE_BOT; y++) {
-        const h = laneHalf(y);
-        p.rect(140 - h - 6, y, 6, 1, C.plum).rect(140 + h, y, 6, 1, C.plum);
-        p.rect(140 - h, y, h * 2, 1, (y - LANE_TOP) % 9 === 0 ? C.tan : C.sodium);
-        for (let i = 1; i < 6; i++) p.rect(140 - h + (h * 2 * i) / 6, y, 1, 1, C.tan);
+      for (const x of [101, 219]) a.ell(x, 37, 6, 3, C.ink).ell(x, 36, 4, 2, C.asphalt).ctext('100', x, 27, C.sodiumLight);
+      // the lane, its hump, its gutters
+      a.poly([[140, 98], [180, 98], [208, 200], [112, 200]], C.tan, C.ink);
+      for (let k = 1; k < 12; k++) {
+        const f = (k / 12) ** 1.6, y = 98 + 102 * f;
+        a.line(140 + (112 - 140) * f, y, 180 + (208 - 180) * f, y, C.umber);
       }
-      oval(p, 140, LANE_TOP + 2, 34, 4, C.tan);
-      p.rect(0, LANE_BOT, p.w, p.h - LANE_BOT, C.asphalt).rect(10, LANE_BOT, 260, 1, C.stone);
-      for (let i = 0; i < balls - (roll ? 1 : 0); i++) circle(p, 20 + i * 9, 172, 3, C.paper);
-      const aim = aimOf();
-      if (!roll) {
-        const ax = 140 + ((aim - 39) / 30) * 60;
-        p.rect(Math.round(ax), 140, 1, 24, C.sodiumLight).rect(Math.round(ax) - 2, 138, 5, 2, C.sodiumLight);
-        circle(p, Math.round(ax), 160, 5, C.paper);
-        if (hold >= 0) {
-          const pow = tri(hold, 1.6);
-          p.rect(238, 120, 12, 46, C.ink).rect(240, 164 - pow * 42, 8, pow * 42, pow > 0.8 ? C.neon : C.red);
-        }
-      } else {
-        // up the alley, over the hump, into the board
-        const ax = 140 + ((roll.x - 39) / 30) * 60;
-        let x: number, y: number, r: number;
+      a.poly([[140, 98], [180, 98], [183, 108], [137, 108]], C.skin, C.ink).line(138, 104, 182, 104, C.sodiumLight);
+      a.poly([[136, 98], [140, 98], [112, 200], [104, 200]], C.brick).poly([[180, 98], [184, 98], [216, 200], [208, 200]], C.brick);
+      // the balls left in the trough
+      const waiting = balls - (roll ? 1 : 0) - (roll ? 0 : 1);
+      for (let i = 0; i < Math.max(0, waiting); i++) a.ell(118 + i * 11, 195, 5, 4, C.bone, C.ink).px(116 + i * 11, 193, C.paper);
+      const bx = 160 + ((aimOf() - 39) / 30) * 36;
+      if (!roll && balls > 0) {
+        // your ball, and the line it will take up the lane
+        a.dots(bx, 180, laneX(bx, 104), 104, C.mint, 4);
+        a.ell(bx, 182, 6, 6, C.bone, C.ink).px(bx - 2, 179, C.paper).px(bx - 3, 180, C.paper);
+      } else if (roll) {
+        const b0 = 160 + ((roll.x - 39) / 30) * 36;
+        let x: number, y: number, r: number, sh = 0;
         if (roll.k < 0.6) {
           const f = roll.k / 0.6;
-          y = 160 - f * (160 - LANE_TOP);
-          x = 140 + (ax - 140) * (laneHalf(y) / 74);
-          r = 5 - f * 2;
+          y = 182 - f * (182 - 104);
+          x = laneX(b0, y);
+          r = 6 - f * 3;
         } else {
-          const f = (roll.k - 0.6) / 0.4, x0 = 140 + (ax - 140) * (laneHalf(LANE_TOP) / 74);
+          const f = (roll.k - 0.6) / 0.4, x0 = laneX(b0, 104);
           x = x0 + (BX(roll.tx) - x0) * f;
-          y = LANE_TOP + (BY(roll.ty) - LANE_TOP) * f - Math.sin(f * Math.PI) * 18;
+          sh = BY(roll.ty) * f + 104 * (1 - f);
+          y = sh - Math.sin(f * Math.PI) * 22;
           r = 3 - f;
         }
-        circle(p, Math.round(x), Math.round(y), Math.round(r), C.paper);
+        if (sh) a.ditherEll(x, sh + 2, r + 1, 1, C.ink);
+        a.ell(x, y, r, r, C.bone, C.ink);
       }
-      led(p, `${score}`.padStart(3, '0'), 14, 18, C.sodiumLight);
-      if (last && !roll) p.text(last, 216, 140, last === 'GUTTER' ? C.stone : C.mint, 2);
-      if (balls === 9 && hold < 0 && !roll) p.text('HOLD', 214, 146, C.mint, 2);
+      // the marquee, the power meter on the cabinet, the ticket spout
+      a.rect(60, 0, 200, 18, C.brick, C.ink).ctext('SKEE-BALL', 160, 4, C.sodiumLight, 2, C.ink);
+      a.text(String(score), 66, 6, C.sodium).text(`BALL ${Math.min(9, 10 - balls)}/9`, 222, 6, C.mint);
+      a.rect(250, 70, 14, 104, C.ink).ctext('POWER', 257, 62, C.sodiumLight);
+      [C.red, C.red, C.sodium, C.sodiumLight, C.sodiumLight, C.sodiumLight, C.green, C.green, C.mint, C.mint].forEach((c, i) => a.rect(252, 72 + i * 10, 10, 8, c));
+      if (hold >= 0) {
+        const y = 172 - tri(hold, 1.6) * 100;
+        a.rect(244, y - 1, 26, 3, C.paper).rect(244, y - 1, 26, 1, C.ink);
+      }
+      a.text(hold >= 0 ? 'LET GO' : 'HOLD FOR', 234, 178, C.bone).text(hold >= 0 ? '' : 'POWER', 240, 186, C.bone);
+      a.coinslot(14, 160, 'SKEE');
+      a.tickets(30, 132, last && last !== 'GUTTER' ? Math.min(6, 1 + Math.floor(+last.slice(1) / 20)) : 1);
+      if (last && !roll) a.text(last, 8, 182, last === 'GUTTER' ? C.stone : C.sodiumLight, 1, C.ink);
     },
     down() {
       if (!roll && balls > 0) hold = 0;
@@ -232,7 +245,7 @@ export function skee(): Game {
   return g;
 }
 
-// ---- Claw: the gantry over a heap of plush; hover to read a prize, click to drop ----
+// ---- Claw: the glass case at a slant, after Toad's mockup; five prizes on their own spots, hover to read one, click to drop ----
 const TOYS: { id: BuffKind; x: number; y: number; r: number; easy: boolean }[] = [
   { id: 'bat', x: 22, y: 50, r: 7, easy: true },
   { id: 'duck', x: 39, y: 50, r: 7, easy: true },
@@ -240,19 +253,26 @@ const TOYS: { id: BuffKind; x: number; y: number; r: number; easy: boolean }[] =
   { id: 'troll', x: 28, y: 64, r: 6, easy: true },
   { id: 'slap', x: 50, y: 64, r: 5, easy: false },
 ];
-export function toyIcon(p: Pen, id: BuffKind, x: number, y: number) {
-  if (id === 'bat') (circle(p, x, y, 4, C.violet), p.rect(x - 6, y - 2, 4, 2, C.plum), p.rect(x + 3, y - 2, 4, 2, C.plum), p.rect(x - 2, y - 1, 1, 1, C.neon), p.rect(x + 1, y - 1, 1, 1, C.neon));
-  else if (id === 'duck') (circle(p, x, y, 4, C.sodiumLight), p.rect(x + 3, y - 1, 3, 2, C.sodium), p.rect(x + 1, y - 2, 1, 1, C.ink));
-  else if (id === 'troll') (p.rect(x - 3, y - 2, 6, 6, C.green), p.rect(x - 2, y - 5, 4, 3, C.skin), p.rect(x, y - 8, 1, 4, C.neon), p.rect(x - 1, y - 9, 3, 1, C.neon));
-  else if (id === 'slap') (p.rect(x - 5, y - 1, 11, 3, C.neon), p.rect(x - 3, y - 1, 2, 3, C.ink), p.rect(x + 1, y - 1, 2, 3, C.sodium), p.rect(x - 6, y - 2, 1, 2, C.neon), p.rect(x + 6, y - 2, 1, 2, C.neon));
-  else (circle(p, x, y, 4, C.teal), p.rect(x - 3, y, 6, 1, C.mint), p.rect(x - 2, y - 3, 2, 1, C.paper));
+const SHORT: Record<string, string> = { bat: '+30% DAMAGE', duck: '+30% HP', troll: '2X WALK-INS', ball: 'FREE RALLY', slap: '+20% SWING' };
+function toy(a: Sketch, kind: BuffKind, x: number, y: number) {
+  if (kind === 'bat') a.poly([[x - 9, y - 2], [x - 3, y - 5], [x, y - 2], [x + 3, y - 5], [x + 9, y - 2], [x + 5, y + 2], [x, y + 1], [x - 5, y + 2]], C.violet, C.ink).px(x - 1, y - 2, C.paper).px(x + 1, y - 2, C.paper);
+  else if (kind === 'duck') a.ell(x, y, 6, 4, C.sodiumLight, C.ink).ell(x + 4, y - 4, 3, 3, C.sodiumLight, C.ink).rect(x + 7, y - 4, 3, 2, C.sodium).px(x + 4, y - 5, C.ink);
+  else if (kind === 'troll') a.rect(x - 3, y - 2, 6, 7, C.skin, C.ink).poly([[x - 4, y - 2], [x, y - 12], [x + 4, y - 2]], C.neon, C.ink).px(x - 1, y, C.ink).px(x + 1, y, C.ink);
+  else if (kind === 'ball') a.ell(x, y, 5, 5, C.mint, C.ink).line(x - 4, y, x + 4, y, C.teal).px(x - 2, y - 3, C.paper);
+  else a.ell(x, y, 8, 3, C.ink).ell(x, y - 1, 8, 3, C.neon).ell(x, y - 1, 5, 1, C.ink).px(x - 5, y - 2, C.sodiumLight).px(x + 3, y + 1, C.sodiumLight).px(x + 6, y - 2, C.blue); // a slap bracelet, curled
 }
-const K = 3, CX = (x: number) => 20 + x * K, CY = (y: number) => 2 + y * 2.3;
-const FILLER = Array.from({ length: 70 }, (_, i) => [((i * 37) % 200) + 50, 116 + ((i * 53) % 34) + Math.abs(((i * 37) % 200) - 100) / 12, [C.blue, C.violet, C.teal, C.red, C.forest][i % 5]] as const);
+const FL = 70, FR = 236, FT = 40, FB = 156, OX = 22, OY = -18, DEPTH = 0.42; // the front glass; the back face's offset; where the bridge runs
+const floorX = (x: number) => FL + 18 + ((x - 8) / 62) * (FR - FL - 30);
+const spot = (it: { x: number; y: number }) => {
+  const d = 0.2 + ((64 - it.y) / 14) * 0.42;
+  return [floorX(it.x) + OX * d, FB - 2 + OY * d] as const;
+};
 export function claw(onGrab: (q: number, prize?: BuffKind) => boolean, grip = 0): Game {
   const items = TOYS.map((t) => ({ ...t, gone: false }));
   let x = 10, y = 8, phase: 'aim' | 'down' | 'up' | 'done' = 'aim', hold = 0, slipY = 0;
   let hover: (typeof items)[number] | null = null, got: BuffKind | null = null, slipping: BuffKind | null = null;
+  const S = 280 / 320;
+  const fromScreen = (mx: number) => Math.max(8, Math.min(70, ((mx / S - OX * DEPTH - FL - 18) / (FR - FL - 30)) * 62 + 8));
   const g: Game = {
     over: false, q: 0,
     update(dt) {
@@ -283,52 +303,86 @@ export function claw(onGrab: (q: number, prize?: BuffKind) => boolean, grip = 0)
       if (phase === 'done' && (hold -= dt) <= 0) ((g.over = true), (g.label = got ? 'GOT ONE' : slipping ? 'SLIPPED' : 'MISS'));
     },
     draw(p, now) {
-      cabinet(p, 'PRIZE CLAW', now, C.navy, C.violet);
-      // the back mirror and the gantry rails
-      for (let i = 10; i < 270; i += 12) p.rect(i, 14, 1, 110, C.night);
-      p.rect(10, 18, 260, 3, C.stone).rect(10, 18, 260, 1, C.paper);
-      // the heap
-      oval(p, 150, 146, 122, 32, C.plum);
-      for (const [fx, fy, c] of FILLER) (circle(p, fx, Math.round(fy), 6, c), p.rect(fx - 2, Math.round(fy) - 3, 2, 1, C.paper));
-      const live = items.filter((it) => !it.gone).sort((a, b) => a.y - b.y);
-      const z = zoom(p, 0, 0, K);
-      for (const it of live) (oval(p, CX(it.x), CY(it.y) + 11, it.r * 2, 2, C.plum), toyIcon(z, it.id, CX(it.x) / K, CY(it.y) / K));
-      // the prize chute, front left
-      p.rect(12, 124, 40, 52, C.concrete).rect(14, 126, 36, 6, C.stone);
-      p.rect(14, 134, 36, 30, C.ink);
-      p.text('PRIZE', 22, 166, C.paper);
-      // the claw, its cable, and its shadow on the heap
-      const cx = Math.round(CX(x)), cy = Math.round(CY(y));
-      if (phase !== 'done' || hold > 0) oval(p, cx, 146, 10, 3, C.ink);
-      p.rect(cx - 10, 16, 20, 7, C.asphalt).rect(cx - 10, 16, 20, 1, C.stone);
-      p.rect(cx, 23, 1, cy - 23, C.bone);
-      const open = phase === 'aim' || (phase === 'down' && y < 44);
-      const cz = zoom(p, cx, cy, K);
-      cz.rect(-3, 0, 7, 2, C.stone).rect(-3, 0, 7, 1, C.paper);
-      if (open) cz.rect(-6, 2, 2, 4, C.stone).rect(5, 2, 2, 4, C.stone).rect(-5, 6, 1, 1, C.stone).rect(5, 6, 1, 1, C.stone);
-      else cz.rect(-2, 2, 2, 5, C.stone).rect(1, 2, 2, 5, C.stone);
-      if (got && (phase === 'up' || phase === 'done')) toyIcon(z, got, cx / K, cy / K + 8);
-      if (slipping && phase !== 'done') toyIcon(z, slipping, cx / K + 4, slipY * 2.3 / K);
-      if (hover && phase === 'aim') {
-        const name = BUFFS[hover.id].name.toUpperCase(), w = Math.max(name.length, 9) * 4 + 6;
-        const tx = Math.min(p.w - 12 - w, Math.max(12, CX(hover.x) - w / 2)), ty = CY(hover.y) - 44;
-        p.rect(tx, ty, w, 18, C.night).rect(tx, ty, w, 1, C.sodiumLight);
-        p.text(name, tx + 3, ty + 3, C.sodiumLight);
-        p.text(hover.easy ? 'GRIP EASY' : 'GRIP HARD', tx + 3, ty + 10, hover.easy ? C.mint : C.stone);
+      const a = new Sketch(p);
+      const BL = FL + OX, BR = FR + OX, BT = FT + OY, BB = FB + OY;
+      a.rect(0, 0, 320, 200, C.night);
+      // the back wall and the right-hand glass, seen at a slant
+      a.rect(BL, BT, BR - BL, BB - BT, C.navy);
+      for (let xx = BL; xx < BR; xx += 8) a.rect(xx, BT, 1, BB - BT, C.night);
+      a.poly([[FR, FT], [BR, BT], [BR, BB], [FR, FB]], C.navy).ditherPoly([[FR, FT], [BR, BT], [BR, BB], [FR, FB]], C.night);
+      // the carpeted floor, each prize on its own spot with its shadow
+      a.poly([[FL, FB], [BL, BB], [BR, BB], [FR, FB]], C.plum).ditherPoly([[FL, FB], [BL, BB], [BR, BB], [FR, FB]], C.violet, 0, true);
+      const cx = floorX(x) + OX * DEPTH, floorY = FB - 2 + OY * DEPTH;
+      const hy = 44 + (y - 8) * 2; // the claw's head
+      if (phase === 'aim' || phase === 'down') a.ditherEll(cx, floorY, 10, 3, C.ink).ell(cx, floorY, 10, 3, null, C.ink);
+      for (const it of [...items].sort((p1, p2) => p1.y - p2.y)) {
+        const [sx, sy] = spot(it);
+        a.ell(sx, sy + 2, it.r + 3, 2, C.ink);
+        if (!it.gone) toy(a, it.id, sx, sy - 3);
       }
-      p.rect(60, p.h - 10, 210, 10, C.ink);
-      p.text(phase === 'aim' ? 'HOVER, THEN GRAB' : got ? 'GOT ONE' : slipping ? 'SLIP!' : phase === 'done' ? 'MISS' : '', 70, p.h - 8, C.paper);
+      // the prize chute, front left
+      a.rect(FL + 1, FB - 30, 26, 30, C.concrete, C.ink).rect(FL + 4, FB - 26, 20, 10, C.ink).ctext('PRIZE', FL + 14, FB - 14, C.bone);
+      // the gantry: rails front and back, the bridge at the claw's x, the carriage, the cable, the claw
+      a.line(FL, FT + 6, FR, FT + 6, C.stone, 2).line(BL, BT + 6, BR, BT + 6, C.stone, 2);
+      const bx = floorX(x);
+      a.line(bx, FT + 6, bx + OX, BT + 6, C.bone, 2);
+      a.rect(cx - 3, FT + 6 + OY * DEPTH - 3, 7, 4, C.concrete, C.ink);
+      a.line(cx, FT + 6 + OY * DEPTH, cx, hy, C.stone);
+      const open = phase === 'aim' || (phase === 'down' && y < 44);
+      if (got && (phase === 'up' || phase === 'done')) toy(a, got, cx, hy + 18);
+      a.poly([[cx - 7, hy], [cx + 7, hy], [cx + 5, hy + 5], [cx - 5, hy + 5]], C.stone, C.ink).line(cx - 5, hy + 1, cx + 5, hy + 1, C.bone);
+      for (const dx of [-9, 0, 9]) {
+        const o = open ? 1 : 0.4;
+        a.line(cx + dx * 0.5 * o, hy + 5, cx + dx * o, hy + 15, C.bone, 2).line(cx + dx * o, hy + 15, cx + dx * 0.6 * o * (open ? 1 : 0.4), hy + 19, C.bone, 2);
+      }
+      if (slipping && phase !== 'done') toy(a, slipping, cx + 6, Math.min(floorY - 3, 44 + (slipY - 8) * 2 + 18));
+      // glass posts, the top, a glint
+      for (const x0 of [FL, FR]) a.rect(x0 - 2, FT - 2, 4, FB - FT + 4, C.stone, C.ink);
+      a.line(FR, FT, BR, BT, C.stone, 2).line(FL, FT, BL, BT, C.stone, 2).line(BR, BT, BR, BB, C.concrete).line(BL, BT, BR, BT, C.concrete);
+      a.rect(FL - 2, FT - 3, FR - FL + 4, 3, C.stone, C.ink);
+      for (let i = 0; i < 16; i++) if (i % 4) a.px(FL + 8 + i, FT + 40 - i * 2, C.paper);
+      for (let i = 0; i < 8; i++) a.px(FR - 20 + i, FB - 10 - i * 2, C.bone);
+      // the marquee, chasing
+      a.poly([[FL - 4, FT - 3], [BL - 4, BT - 3], [BR + 4, BT - 3], [FR + 4, FT - 3]], C.brick, C.ink);
+      a.rect(FL - 4, 8, FR - FL + 8, 20, C.red, C.ink).ctext('CLAW', 153, 12, C.paper, 2, C.brick);
+      for (let i = 0; i < 11; i++) {
+        const on = (i + Math.floor(now * 4)) % 2 ? C.sodiumLight : C.sodium;
+        a.px(FL + 2 + i * 15, 10, on).px(FL + 2 + i * 15, 25, on);
+      }
+      // the base: stick, GRAB button, the price, what's happening
+      a.rect(FL - 4, FB + 2, FR - FL + 8, 42, C.red, C.ink).rect(FL - 4, FB + 2, FR - FL + 8, 2, C.skin);
+      a.poly([[FR + 4, FB + 2], [BR + 4, BB + 2], [BR + 4, BB + 44], [FR + 4, FB + 44]], C.brick, C.ink);
+      a.rect(FL + 6, FB + 8, 90, 14, C.asphalt, C.ink);
+      const lean = phase === 'aim' ? Math.max(-4, Math.min(4, (x - 39) / 6)) : 0;
+      a.ell(FL + 22, FB + 18, 6, 3, C.ink).line(FL + 22, FB + 18, FL + 22 + lean, FB + 9, C.stone, 2).ell(FL + 22 + lean, FB + 9, 3, 3, C.red, C.ink);
+      const pressed = phase !== 'aim' ? 1 : 0;
+      a.ell(FL + 50, FB + 16, 5, 3, C.ink).ell(FL + 50, FB + 15 + pressed, 5, 3, C.sodiumLight, C.ink).text('GRAB', FL + 60, FB + 13, C.paper);
+      a.coinslot(FR - 70, FB + 7, '50 TICKETS');
+      const msg = phase === 'aim' ? 'HOVER A PRIZE, THEN GRAB' : got ? 'GOT ONE!' : slipping ? 'SLIP!' : phase === 'done' ? 'MISS' : '';
+      a.text(msg, FL + 4, FB + 30, C.sodiumLight, 1, C.ink);
+      // the hover card
+      if (hover && phase === 'aim') {
+        const [sx, sy] = spot(hover), name = BUFFS[hover.id].name.toUpperCase(), w = Math.max(name.length, 11) * 4 + 8;
+        const tx = Math.min(FR - w, Math.max(FL, sx - w / 2)), ty = sy - 52;
+        a.rect(tx, ty, w, 26, C.night, C.sodiumLight).poly([[sx - 4, ty + 26], [sx + 4, ty + 26], [sx, ty + 32]], C.sodiumLight);
+        a.text(name, tx + 4, ty + 3, C.sodiumLight).text(SHORT[hover.id] ?? '', tx + 4, ty + 10, C.paper).text(hover.easy ? 'GRIP EASY' : 'GRIP HARD', tx + 4, ty + 17, hover.easy ? C.mint : C.stone);
+      }
     },
     move(mx, my) {
       if (phase !== 'aim') return;
-      const ox = (mx - 20) / K, oy = (my - 2) / 2.3;
-      x = Math.max(8, Math.min(70, ox));
-      hover = items.filter((it) => !it.gone).reduce((a, b) => (Math.hypot(b.x - ox, b.y - oy) < Math.hypot((a?.x ?? 999) - ox, (a?.y ?? 999) - oy) ? b : a), null as (typeof items)[number] | null);
-      if (hover && Math.hypot(hover.x - ox, hover.y - oy) > 12) hover = null;
+      x = fromScreen(mx);
+      const vx = mx / S, vy = my / S;
+      hover = null;
+      let bd = 16;
+      for (const it of items) {
+        if (it.gone) continue;
+        const [sx, sy] = spot(it), d = Math.hypot(sx - vx, sy - 4 - vy);
+        if (d < bd) ((bd = d), (hover = it));
+      }
     },
     down(mx) {
       if (phase !== 'aim') return;
-      if (mx) x = Math.max(8, Math.min(70, (mx - 20) / K));
+      if (mx) x = fromScreen(mx);
       phase = 'down';
     },
     up() {},
@@ -336,13 +390,10 @@ export function claw(onGrab: (q: number, prize?: BuffKind) => boolean, grip = 0)
   return g;
 }
 
-// ---- Cyclone: 24 lamps chase around a tilted ring; stop it on the jackpot lamp ----
+// ---- Cyclone: the ring of 24 lies back on the cabinet face, after Toad's mockup; stop it on the jackpot lamp ----
 export function cyclone(speed: number, jackpot: string): Game {
   let t = Math.random() * 3, stopped = -1, hold = 0;
-  const lamp = (i: number) => {
-    const a = (i / 24) * Math.PI * 2 - Math.PI / 2;
-    return { x: 140 + Math.cos(a) * 112, y: 96 + Math.sin(a) * 58, r: Math.round(4 + (Math.sin(a) + 1) * 1.5) };
-  };
+  const TRAIL = [C.paper, C.sodiumLight, C.sodium, C.tan, C.umber];
   const g: Game = {
     over: false, q: 0,
     update(dt) {
@@ -350,24 +401,36 @@ export function cyclone(speed: number, jackpot: string): Game {
       else if ((hold -= dt) <= 0) g.over = true;
     },
     draw(p, now) {
-      cabinet(p, 'CYCLONE', now, C.ink, C.red);
-      oval(p, 140, 98, 120, 64, C.asphalt);
-      oval(p, 140, 96, 104, 50, C.night);
-      const n = Math.floor(t * speed) % 24, at = stopped >= 0 ? stopped : n;
+      const a = new Sketch(p);
+      a.rect(0, 0, 320, 200, C.night);
+      a.rect(40, 0, 240, 200, C.plum, C.ink).poly([[40, 0], [54, 0], [54, 200], [40, 200]], C.violet).poly([[266, 0], [280, 0], [280, 200], [266, 200]], C.ink);
+      a.rect(60, 4, 200, 24, C.ink).ctext('CYCLONE', 160, 8, Math.floor(now * 2) % 2 ? C.sodiumLight : C.sodium, 3, C.brick);
+      const cx = 160, cy = 92, rx = 84, ry = 52;
+      a.ell(cx, cy, rx + 10, ry + 8, C.night, C.ink).ell(cx, cy + 3, rx + 10, ry + 8, null, C.violet);
+      const at = stopped >= 0 ? stopped : Math.floor(t * speed) % 24;
       for (let i = 0; i < 24; i++) {
-        const { x, y, r } = lamp(i), back = (at - i + 24) % 24;
-        const on = back === 0, trail = stopped < 0 && back > 0 && back < 3;
-        const c = on ? (i === 0 ? C.sodiumLight : C.paper) : trail ? C.sodium : i === 0 ? C.brick : C.concrete;
-        if (on) circle(p, Math.round(x), Math.round(y), r + 3, i === 0 ? C.sodium : C.tan);
-        circle(p, Math.round(x), Math.round(y), r + (i === 0 ? 2 : 0), c);
-        p.rect(Math.round(x) - 1, Math.round(y) - r + 1, 2, 1, C.paper);
+        const ang = (i / 24) * Math.PI * 2 - Math.PI / 2, x = Math.round(cx + Math.cos(ang) * rx), y = Math.round(cy + Math.sin(ang) * ry);
+        const back = (at - i + 24) % 24, blink = stopped >= 0 && Math.floor(now * 6) % 2;
+        let c = i === 0 ? C.red : C.asphalt;
+        if (back === 0) c = blink ? (i === 0 ? C.red : C.asphalt) : C.paper;
+        else if (stopped < 0 && back < TRAIL.length) c = TRAIL[back];
+        const r = i === 0 ? 4 : 3;
+        a.ell(x, y + 1, r, r - 1, C.ink).ell(x, y, r, r - 1, c, C.ink);
+        if (back < 2 && c !== C.asphalt) a.px(x - 1, y - 1, C.paper);
       }
-      p.center('JACKPOT', 66, C.red, 2);
-      const jk = jackpot.length > 7 ? 2 : 3, jw = jackpot.length * 4 * jk + 8;
-      p.rect(140 - jw / 2, 82, jw, 7 * jk + 2, C.ink);
-      p.center(jackpot, 84, Math.floor(now * 3) % 2 ? C.sodiumLight : C.sodium, jk);
-      if (stopped >= 0) p.center(stopped === 0 ? 'JACKPOT!' : stopped === 1 || stopped === 23 ? 'SO CLOSE' : 'NOPE', 116, C.mint, 2);
-      else p.center('CLICK TO STOP', 118, C.bone);
+      // the jackpot lamp's rays, lit when it's the one
+      if (at === 0 && !(stopped >= 0 && Math.floor(now * 6) % 2)) for (const [dx, dy] of [[-9, -3], [9, -3], [0, -9], [-6, -8], [6, -8]]) a.px(cx + dx, cy - ry + dy, C.sodiumLight);
+      a.ctext('JACKPOT', cx, cy - 22, C.red, 2, C.ink);
+      const k = jackpot.length > 4 ? 2 : 3, w = jackpot.length * 4 * k + 10;
+      a.rect(cx - w / 2, cy - 6, w, 18, C.ink).ctext(jackpot, cx, cy - (k === 3 ? 4 : 1), C.sodiumLight, k);
+      if (stopped >= 0) a.ctext(stopped === 0 ? 'JACKPOT!' : stopped === 1 || stopped === 23 ? 'SO CLOSE' : 'NOPE', cx, cy + 20, C.mint).ctext(stopped === 0 ? 'RIGHT ON IT' : `${Math.min(stopped, 24 - stopped)} LIGHT${Math.min(stopped, 24 - stopped) > 1 ? 'S' : ''} OFF`, cx, cy + 28, C.bone);
+      else a.ctext('CLICK TO STOP', cx, cy + 20, C.mint);
+      // the shelf: the big STOP button, the coin door, the ticket spout
+      a.rect(52, 158, 216, 42, C.violet, C.ink).rect(52, 158, 216, 2, C.paper);
+      const down = stopped >= 0 ? 2 : 0;
+      a.ell(160, 176, 18, 9, C.ink).ell(160, 173 + down, 18, 9, C.red, C.ink).ell(156, 171 + down, 8, 3, C.skin).ctext('STOP', 160, 172 + down, C.paper);
+      a.coinslot(64, 166, 'PLAY');
+      a.tickets(222, 176, stopped >= 0 && g.q > 0 ? (g.q >= 1 ? 6 : 3) : 1);
     },
     down() {
       if (stopped >= 0) return;
