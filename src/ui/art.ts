@@ -80,4 +80,7 @@ export function installFrames() {
   set('road', F.roadTile);
   set('led', F.ledTile);
   set('tear', F.tearTile);
+  set('wood', F.woodTile);
+  set('cork', F.corkTile);
+  set('tiles', F.floorTile);
 }

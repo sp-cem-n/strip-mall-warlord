@@ -27,6 +27,10 @@ export const ICONS: Record<string, () => Grid> = {
   asphalt: () => new Grid(9, 9).rect(3, 1, 3, 2, C.sodium).rect(2, 3, 5, 2, C.paper).rect(1, 5, 7, 2, C.sodium).hline(0, 7, 9, C.night),
   lots: () => new Grid(9, 9).vline(1, 0, 9, C.stone).rect(2, 0, 6, 4, C.red).hline(2, 2, 6, C.paper),
   ticket: () => new Grid(9, 9).rect(0, 2, 9, 5, C.sodiumLight).rect(2, 3, 5, 3, C.sodium).px(0, 4, C.night).px(8, 4, C.night).vline(4, 3, 3, C.sodiumLight).outline(), // a prize ticket, torn off the strip
+  // the Back Office: a wall time clock, the radio on the floor, the safe's dial
+  clock: () => new Grid(14, 20).rect(1, 1, 12, 18, C.stone).hline(1, 1, 12, C.bone).rect(3, 3, 8, 8, C.paper).vline(7, 4, 3, C.ink).hline(7, 7, 3, C.red).rect(4, 13, 6, 2, C.ink).rect(2, 16, 10, 2, C.concrete).outline(),
+  radio: () => new Grid(18, 13).vline(14, 1, 4, C.stone).rect(1, 5, 16, 7, C.concrete).hline(1, 5, 16, C.stone).rect(3, 7, 4, 4, C.ink).rect(11, 7, 4, 4, C.ink).px(4, 8, C.asphalt).px(12, 8, C.asphalt).rect(8, 7, 2, 2, C.sodium).outline(),
+  dial: () => new Grid(9, 9).rect(1, 1, 7, 7, C.stone).rect(3, 3, 3, 3, C.concrete).px(4, 1, C.paper).px(1, 4, C.bone).outline(),
   find: () => new Grid(9, 9).vline(4, 0, 9, C.sodiumLight).hline(0, 4, 9, C.sodiumLight).rect(3, 3, 3, 3, C.paper).px(2, 2, C.sodium).px(6, 6, C.sodium).px(6, 2, C.sodium).px(2, 6, C.sodium),
 };
 
@@ -56,6 +60,22 @@ export function roadTile(): Grid {
   lotNoise(g, 0, 9, 32, 7, 62);
   g.hline(4, 13, 10, C.sodium);
   return g;
+}
+
+// the Back Office: wood paneling, the corkboard, the floor
+export function woodTile(): Grid {
+  const g = new Grid(18, 16).rect(0, 0, 18, 16, C.umber).vline(0, 0, 16, C.brick);
+  for (let y = 0; y < 16; y += 2) g.px(1, y, C.tan);
+  for (let i = 0; i < 8; i++) g.px(2 + Math.floor(hash(i, 71) * 15), Math.floor(hash(71, i) * 16), C.brick);
+  return g;
+}
+export function corkTile(): Grid {
+  const g = new Grid(8, 8).rect(0, 0, 8, 8, C.tan);
+  for (let i = 0; i < 9; i++) g.px(Math.floor(hash(i, 81) * 8), Math.floor(hash(81, i) * 8), i % 3 ? C.umber : C.sodium);
+  return g;
+}
+export function floorTile(): Grid {
+  return new Grid(16, 8).rect(0, 0, 16, 8, C.asphalt).rect(8, 0, 8, 4, C.night).rect(0, 4, 8, 4, C.night);
 }
 
 export function ledTile(): Grid {
