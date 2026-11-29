@@ -48,6 +48,7 @@ function slab(p: Pen) {
 }
 export function whac(): Game {
   let t = 0, bonks = 0, next = 0.6, flash = 0, mx = -99, my = -99, swing = 0, pop: { i: number; n: number; left: number } | null = null;
+  // left: time up top; once it runs out the figure ducks back down (up falls to 0) and can't be bonked on the way
   const holes: { kind: 'thief' | 'shopper' | null; left: number; hit: number; up: number }[] = Array.from({ length: 9 }, () => ({ kind: null, left: 0, hit: 0, up: 0 }));
   let seed = 7;
   const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -60,10 +61,9 @@ export function whac(): Game {
       if (pop && (pop.left -= dt) <= 0) pop = null;
       for (const h of holes) {
         h.hit = Math.max(0, h.hit - dt);
-        if (h.kind) {
-          h.up = Math.min(1, h.up + dt * 4);
-          if ((h.left -= dt) <= 0) ((h.kind = null), (h.up = 0));
-        }
+        if (!h.kind) continue;
+        if ((h.left -= dt) > 0) h.up = Math.min(1, h.up + dt * 4);
+        else if ((h.up -= dt * 5) <= 0) ((h.kind = null), (h.up = 0));
       }
       if ((next -= dt) <= 0) {
         next = 0.35 + r() * 0.45;
@@ -120,7 +120,7 @@ export function whac(): Game {
       let best = -1, bd = 1e9;
       holes.forEach((h, i) => {
         const { cx, cy, k } = hole(i);
-        if (!h.kind || Math.abs(x - cx) > 11 * k || y < cy - 14 * k || y > cy + 4 * k) return;
+        if (!h.kind || h.left <= 0 || Math.abs(x - cx) > 11 * k || y < cy - 14 * k || y > cy + 4 * k) return;
         const d = Math.hypot(x - cx, y - (cy - 5 * k));
         if (d < bd) ((bd = d), (best = i));
       });
