@@ -1,6 +1,8 @@
 # Strip Mall Warlord
 
-An idle tycoon about a dying 1990s strip mall on Route 9. Storefronts pay rent and each one sends a person to the crew, and the crew fights its own way across six parking lots. The Fun Zone arcade and the Off-Ramp bar are playable rooms of big pixel cabinets. Current design: [docs/V06_DESIGN.md](docs/V06_DESIGN.md). Also see [DESIGN.md](DESIGN.md), [docs/CORE_LOOP.md](docs/CORE_LOOP.md), [docs/ART_DIRECTION.md](docs/ART_DIRECTION.md) and [docs/REVISION.md](docs/REVISION.md). All art is generated pixel art in `src/art/`.
+An idle tycoon about a dying 1990s strip mall on Route 9. Storefronts pay rent and each one sends a person to the crew, and the crew fights its own way across six parking lots. The Fun Zone arcade and the Off-Ramp bar are playable rooms of big pixel cabinets. What the game is: [DESIGN.md](DESIGN.md). Where the code is, and the checks to run before a push: [CONTEXT.md](CONTEXT.md). The live plan: [docs/V10_PLAN.md](docs/V10_PLAN.md). All art is generated pixel art in `src/art/`.
+
+**One rule above the rest:** the Bypass is a surprise. `bun scripts/check.ts` fails if any pre-dawn file names it.
 
 Stack: TypeScript (strict) + Preact + Vite. The simulation in `src/game` is DOM-free (`step()` / `simulateAway()`), the UI is in `src/ui`, and saves go to localStorage (a save from an older version resets, with a notice on the title screen).
 
@@ -10,13 +12,13 @@ npm run dev            # play
 npm run build          # tsc --noEmit + vite build
 bun scripts/check.ts   # invariant checks
 bun scripts/balance.ts 50 1991 [--active --every=10] [--room] [--idle] [--pave=H] [--convert=0.5] [--quiet] [--knob NAME=value]
-bun scripts/balance.ts --guard   # pacing targets on 2 seeds; run before tagging
+bun scripts/balance.ts --guard   # pacing targets on 6 seeds per player type; run before pushing
 bun scripts/spritesheet.ts   # docs/spritesheet.png: every sprite + the palette
 ```
 
 Test mode: `?test=1` plays on its own save with a small panel to jump to any Route 9 fight, top up cash, Goodwill and tickets, unlock every machine and run time at 10× or 60×.
 
-Debug URL params: `?fresh=1`, `?speed=20`, `?seed=1991`, `?advance=300` (bot plays 300s first, `&active=1` to play actively), `?midbattle=1`, `?roster=full` (Route 9 done, 25 battlers), `?win=1` (the dawn card), `?region=1`, `?away=3600`, `?oldsave=1`, `?pause=1`, `?screen=boot|howto|story|game|room`, `?room=full` (every arcade machine; with `roster=full&region=1` the bar), `?story=all`, `?walkin=1`, `?smoke=1` (crew on a smoke break), `?walkup=1` (the next group walking in). The scenario params (`advance`, `roster`, `room`, `midbattle`, `walkin`, `smoke`, `walkup`) live in `src/debug.ts`, loaded only when one is in the URL.
+Debug URL params are listed in CONTEXT.md.
 
 Audio is synthesized with WebAudio in `src/ui/audio.ts` (no sound files). It starts after the first click or key press; mute is saved in localStorage.
 

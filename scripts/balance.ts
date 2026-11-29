@@ -133,7 +133,7 @@ botAct(idle, o, 10);
 const away = simulateAway(idle, 8 * 3600);
 console.log(`\nOffline (1 min of play, then 8h away): +$${fmt(away.earned)}, +${fmt(away.goodwill)} Goodwill, ${away.wins}W/${away.losses}L, fights cleared +${away.cleared}, captured: ${away.captured.join(', ') || 'none'}`);
 
-// ---- the guard: the pacing targets from docs/V07_REVISION.md ----
+// ---- the guard: the pacing targets in DESIGN.md ----
 // One seed's Route 9 swings about ±1.5h (the last lot is a long wall), so each mode is judged on its mean over six seeds,
 // with every seed inside the window widened by 2.5h, and each lot's walls on the median run.
 async function guard(): Promise<never> {

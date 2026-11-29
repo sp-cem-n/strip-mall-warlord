@@ -1,4 +1,4 @@
-// The whole game uses these 23 colors (+ transparent). See docs/ART_DIRECTION.md.
+// The whole game uses these 23 colors (+ transparent). See DESIGN.md (Art rules).
 export const PALETTE = [
   ['clear', '#00000000'],
   ['ink', '#1a1420'],
